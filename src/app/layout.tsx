@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans_Arabic, Reem_Kufi } from "next/font/google";
+// import { IBM_Plex_Sans_Arabic, Reem_Kufi } from "next/font/google";
+import { Tajawal, Reem_Kufi } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { arSA } from "@clerk/localizations";
 import "./globals.css";
@@ -9,13 +10,12 @@ import IntroSplash from "@/components/motion/IntroSplash";
 import Footer from "@/components/Footer";
 
 // خط النص: واضح ومريح للقراءة الطويلة
-const plex = IBM_Plex_Sans_Arabic({
+const tajawal = Tajawal({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "700"],
   variable: "--font-plex",
 });
 
-// خط العناوين: كوفي هندسي قريب من الزخرفة النوبية
 const kufi = Reem_Kufi({
   subsets: ["arabic", "latin"],
   variable: "--font-kufi",
@@ -26,21 +26,24 @@ export const metadata: Metadata = {
   description: "اكتشف السودان مع أبناء المنطقة المعتمدين",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     // ClerkProvider يغلّف كل شيء (حول وسم html) وبواجهة عربية
     <ClerkProvider localization={arSA}>
       <html lang="ar" dir="rtl" suppressHydrationWarning>
         <body
-          className={`${plex.variable} ${kufi.variable} bg-page font-sans text-ink antialiased`}
+          className={`${tajawal.variable} ${kufi.variable} bg-page font-sans text-ink antialiased`}
           suppressHydrationWarning
         >
           <Providers>
             <IntroSplash />
             <Navbar />
             {children}
-                        <Footer />
-
+            <Footer />
           </Providers>
         </body>
       </html>
