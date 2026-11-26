@@ -1,0 +1,5648 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+prisma/
+  migrations/
+    20261125070504_init/
+      migration.sql
+    20261125114658_add_auth/
+      migration.sql
+    migration_lock.toml
+  schema.prisma
+  seed.ts
+public/
+  images/
+    barkal.webp
+    jebel-marra.webp
+    meroe.webp
+    suakin.webp
+    tuti.jpg
+  file.svg
+  globe.svg
+  next.svg
+  vercel.svg
+  window.svg
+src/
+  app/
+    admin/
+      bookings/
+        page.tsx
+      destinations/
+        page.tsx
+      requests/
+        page.tsx
+      services/
+        page.tsx
+      layout.tsx
+      page.tsx
+    api/
+      bookings/
+        [id]/
+          route.ts
+        route.ts
+      destinations/
+        [id]/
+          route.ts
+        route.ts
+      provider-requests/
+        [id]/
+          route.ts
+        route.ts
+      services/
+        [id]/
+          route.ts
+        route.ts
+    become-provider/
+      page.tsx
+    dashboard/
+      page.tsx
+    destinations/
+      [id]/
+        page.tsx
+    my-bookings/
+      page.tsx
+    favicon.ico
+    globals.css
+    layout.tsx
+    page.tsx
+    template.tsx
+  components/
+    motion/
+      IntroSplash.tsx
+      JourneyHero.tsx
+      ParallaxImage.tsx
+      RevealGroup.tsx
+      RouteTransition.tsx
+      StampBadge.tsx
+    AddServiceForm.tsx
+    BookingDialog.tsx
+    DestinationCard.tsx
+    Footer.tsx
+    Navbar.tsx
+    QueryState.tsx
+    ReadinessCard.tsx
+    RequireRole.tsx
+    ServiceCard.tsx
+  features/
+    bookings/
+      hooks.ts
+      mutations.ts
+    destinations/
+      hooks.ts
+    provider-requests/
+      hooks.ts
+    services/
+      hooks.ts
+  lib/
+    animations/
+      gsap.ts
+    api.ts
+    auth.ts
+    nav.ts
+    prisma.ts
+    queryKeys.ts
+    types.ts
+    ui.ts
+    useRole.ts
+    utils.ts
+    validators.ts
+  providers.tsx
+  proxy.ts
+tests/
+  api-validation.test.ts
+  utils.test.ts
+  validators.test.ts
+.gitignore
+AGENTS.md
+eslint.config.mjs
+globals.d.ts
+next.config.ts
+package.json
+pnpm-workspace.yaml
+prisma.config.ts
+README.md
+tsconfig.json
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="prisma/migrations/20261125070504_init/migration.sql">
+-- CreateTable
+CREATE TABLE "Destination" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "name" TEXT NOT NULL,
+    "state" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "imageUrl" TEXT NOT NULL,
+    "openingHours" TEXT NOT NULL,
+    "entryFee" TEXT NOT NULL,
+    "roadStatus" TEXT NOT NULL,
+    "nearbyFacilities" TEXT NOT NULL
+);
+
+-- CreateTable
+CREATE TABLE "LocalService" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "destinationId" TEXT NOT NULL,
+    "providerName" TEXT NOT NULL,
+    "serviceType" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "price" INTEGER NOT NULL,
+    "phone" TEXT NOT NULL,
+    "isVerified" BOOLEAN NOT NULL DEFAULT false,
+    "isAvailable" BOOLEAN NOT NULL DEFAULT true,
+    CONSTRAINT "LocalService_destinationId_fkey" FOREIGN KEY ("destinationId") REFERENCES "Destination" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "Booking" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "serviceId" TEXT NOT NULL,
+    "touristName" TEXT NOT NULL,
+    "touristPhone" TEXT NOT NULL,
+    "visitDate" DATETIME NOT NULL,
+    "guestsCount" INTEGER NOT NULL,
+    "notes" TEXT,
+    "status" TEXT NOT NULL DEFAULT 'pending',
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "Booking_serviceId_fkey" FOREIGN KEY ("serviceId") REFERENCES "LocalService" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+</file>
+
+<file path="prisma/migrations/20261125114658_add_auth/migration.sql">
+-- AlterTable
+ALTER TABLE "Booking" ADD COLUMN "userId" TEXT;
+
+-- AlterTable
+ALTER TABLE "Destination" ADD COLUMN "lastVerifiedAt" DATETIME;
+
+-- AlterTable
+ALTER TABLE "LocalService" ADD COLUMN "ownerId" TEXT;
+
+-- CreateTable
+CREATE TABLE "ProviderRequest" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "userId" TEXT NOT NULL,
+    "fullName" TEXT NOT NULL,
+    "phone" TEXT NOT NULL,
+    "destinationId" TEXT NOT NULL,
+    "serviceType" TEXT NOT NULL,
+    "note" TEXT,
+    "status" TEXT NOT NULL DEFAULT 'pending',
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "ProviderRequest_destinationId_fkey" FOREIGN KEY ("destinationId") REFERENCES "Destination" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ProviderRequest_userId_key" ON "ProviderRequest"("userId");
+
+-- CreateIndex
+CREATE INDEX "Booking_userId_idx" ON "Booking"("userId");
+
+-- CreateIndex
+CREATE INDEX "LocalService_ownerId_idx" ON "LocalService"("ownerId");
+</file>
+
+<file path="prisma/migrations/migration_lock.toml">
+# Please do not edit this file manually
+# It should be added in your version-control system (e.g., Git)
+provider = "sqlite"
+</file>
+
+<file path="prisma/schema.prisma">
+// قاعدة البيانات: 4 جداول
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite" // عند الرفع نغيّرها إلى "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 1) المنطقة السياحية + بطاقة جاهزية الزيارة
+model Destination {
+  id               String            @id @default(cuid())
+  name             String
+  state            String            // الولاية
+  description      String
+  imageUrl         String
+  openingHours     String            // مواعيد العمل
+  entryFee         String            // رسوم الدخول
+  roadStatus       String            // سالك | وعر | مغلق مؤقتاً | يُنصح بالتأكد قبل السفر
+  nearbyFacilities String            // أقرب سكن ومطاعم وإسعاف
+  lastVerifiedAt   DateTime?         // آخر تحديث للبطاقة من الـ admin
+  services         LocalService[]
+  providerRequests ProviderRequest[]
+}
+
+// 2) خدمات أبناء المنطقة
+model LocalService {
+  id            String      @id @default(cuid())
+  destinationId String
+  destination   Destination @relation(fields: [destinationId], references: [id])
+  providerName  String
+  serviceType   String      // مرشد محلي | ضيافة ريفية | أكل شعبي | مواصلات محلية
+  description   String
+  price         Int         // بالجنيه السوداني
+  phone         String      // رقم واتساب
+  isVerified    Boolean     @default(false)
+  isAvailable   Boolean     @default(true)
+  ownerId       String?     // معرّف مستخدم Clerk صاحب الخدمة (null للبيانات التجريبية)
+  bookings      Booking[]
+
+  @@index([ownerId])
+}
+
+// 3) طلبات الحجز
+model Booking {
+  id           String       @id @default(cuid())
+  serviceId    String
+  service      LocalService @relation(fields: [serviceId], references: [id])
+  userId       String?      // معرّف مستخدم Clerk الذي أنشأ الحجز
+  touristName  String
+  touristPhone String
+  visitDate    DateTime
+  guestsCount  Int
+  notes        String?
+  status       String       @default("pending") // pending | accepted | rejected
+  createdAt    DateTime     @default(now())
+
+  @@index([userId])
+}
+
+// 4) طلبات الانضمام كابن منطقة
+model ProviderRequest {
+  id            String      @id @default(cuid())
+  userId        String      @unique // طلب واحد لكل مستخدم (يُحدَّث عند إعادة التقديم)
+  fullName      String
+  phone         String
+  destinationId String
+  destination   Destination @relation(fields: [destinationId], references: [id])
+  serviceType   String
+  note          String?
+  status        String      @default("pending") // pending | approved | rejected
+  createdAt     DateTime    @default(now())
+}
+</file>
+
+<file path="prisma/seed.ts">
+// ⚠️ كل ما يخص مقدمي الخدمة والأسعار والهواتف في هذا الملف بيانات تجريبية.
+// ⚠️ مواعيد العمل ورسوم الدخول وحالة الطريق يجب مراجعتها من مصادر حقيقية قبل التسليم،
+//    ولا تضعوا "سالك" إلا عن تأكد (الوضع الأمني يؤثر على الوصول لعدة مناطق).
+import "dotenv/config";
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
+
+// معرّف حساب provider تجريبي من Clerk (يبدأ بـ user_) ليرى خدمات وحجوزات في العرض
+const DEMO_PROVIDER_ID = process.env.DEMO_PROVIDER_ID || null;
+
+async function main() {
+  // 1) حذف البيانات القديمة بالترتيب (الحجوزات ثم الخدمات ثم المناطق)
+  await prisma.providerRequest.deleteMany();
+  await prisma.booking.deleteMany();
+  await prisma.localService.deleteMany();
+  await prisma.destination.deleteMany();
+
+  // 2) المناطق مع خدماتها (create متداخل)
+  const meroe = await prisma.destination.create({
+    data: {
+      name: "أهرامات البجراوية (مروي)",
+      state: "نهر النيل",
+      description:
+        "مقبرة ملوك مملكة كوش القديمة، وتضم عشرات الأهرامات الصغيرة الحادة الزوايا وسط الصحراء. أُدرجت ضمن مواقع التراث العالمي لليونسكو.",
+      imageUrl: "/images/meroe.webp",
+      openingHours: "من 8 صباحاً إلى 5 مساءً",
+      entryFee: "5,000 ج.س للفرد",
+      roadStatus: "وعر",
+      nearbyFacilities: "سكن بسيط ومطاعم في مدينة شندي، وأقرب مستشفى في شندي.",
+      services: {
+        create: [
+          {
+            providerName: "عثمان إدريس",
+            serviceType: "مرشد محلي",
+            description: "جولة مع مرشد من أهل المنطقة تشرح تاريخ الأهرامات وقصة الملوك والملكات.",
+            price: 15000,
+            phone: "+249900000101",
+            isVerified: true,
+            isAvailable: true,
+            ownerId: DEMO_PROVIDER_ID, // يربطه بحساب الـ provider التجريبي
+          },
+          {
+            providerName: "آمنة محمد الحسن",
+            serviceType: "أكل شعبي",
+            description: "وجبة غداء سودانية من الكسرة والملاح والعصيدة تُقدَّم في بيت الأسرة.",
+            price: 8000,
+            phone: "+249900000102",
+            isVerified: true,
+            isAvailable: true,
+          },
+          {
+            providerName: "الطيب عبد الله",
+            serviceType: "مواصلات محلية",
+            description: "توصيل بسيارة دفع رباعي من شندي إلى الأهرامات والعودة.",
+            price: 40000,
+            phone: "+249900000103",
+            isVerified: false,
+            isAvailable: true,
+          },
+        ],
+      },
+    },
+    include: { services: true },
+  });
+
+  const barkal = await prisma.destination.create({
+    data: {
+      name: "جبل البركل",
+      state: "الشمالية",
+      description:
+        "جبل صغير مسطح القمة عند مدينة كريمة، كان مركزاً دينياً للحضارة الكوشية. حوله معابد وأهرامات وآثار تُروى عندها قصص آلهة النوبة القديمة.",
+      imageUrl: "/images/barkal.webp",
+      openingHours: "من 7 صباحاً إلى 6 مساءً",
+      entryFee: "6,000 ج.س للفرد",
+      roadStatus: "سالك",
+      nearbyFacilities: "نزل وبيوت ضيافة في كريمة، ومطاعم شعبية، ومستشفى كريمة.",
+      services: {
+        create: [
+          {
+            providerName: "سعاد أحمد",
+            serviceType: "ضيافة ريفية",
+            description: "مبيت في بيت نوبي تقليدي على ضفة النيل مع إفطار وشاي بالنعناع.",
+            price: 25000,
+            phone: "+249900000104",
+            isVerified: true,
+            isAvailable: true,
+          },
+          {
+            providerName: "حسن كرار",
+            serviceType: "مرشد محلي",
+            description: "تسلّق الجبل عند الغروب مع شرح للمعابد والنقوش.",
+            price: 12000,
+            phone: "+249900000105",
+            isVerified: true,
+            isAvailable: true,
+          },
+          {
+            providerName: "الطيب عبد الله",
+            serviceType: "مواصلات محلية",
+            description: "رحلة بالسيارة بين كريمة ومواقع النوري وجبل البركل.",
+            price: 30000,
+            phone: "+249900000103",
+            isVerified: false,
+            isAvailable: false,
+          },
+        ],
+      },
+    },
+    include: { services: true },
+  });
+
+  const suakin = await prisma.destination.create({
+    data: {
+      name: "سواكن",
+      state: "البحر الأحمر",
+      description:
+        "ميناء تاريخي قديم على البحر الأحمر، فيه بيوت من الحجر المرجاني وأزقة عتيقة. تشعر فيه بتاريخ التجارة والحجاج عبر القرون.",
+      imageUrl: "/images/suakin.webp",
+      openingHours: "طوال اليوم",
+      entryFee: "مجاني",
+      roadStatus: "يُنصح بالتأكد قبل السفر",
+      nearbyFacilities: "فنادق ومطاعم في بورتسودان، وأقرب مستشفى في بورتسودان.",
+      services: {
+        create: [
+          {
+            providerName: "مريم عوض",
+            serviceType: "أكل شعبي",
+            description: "سمك مشوي وسلطة وخبز بحري على الطريقة المحلية.",
+            price: 10000,
+            phone: "+249900000106",
+            isVerified: true,
+            isAvailable: true,
+          },
+          {
+            providerName: "يوسف آدم",
+            serviceType: "مرشد محلي",
+            description: "جولة مشياً بين البيوت القديمة والميناء مع حكايات أهل البحر.",
+            price: 14000,
+            phone: "+249900000107",
+            isVerified: false,
+            isAvailable: true,
+          },
+          {
+            providerName: "إبراهيم همد",
+            serviceType: "مواصلات محلية",
+            description: "توصيل من بورتسودان إلى سواكن ذهاباً وإياباً.",
+            price: 20000,
+            phone: "+249900000108",
+            isVerified: true,
+            isAvailable: true,
+          },
+        ],
+      },
+    },
+    include: { services: true },
+  });
+
+  await prisma.destination.create({
+    data: {
+      name: "جزيرة توتي",
+      state: "الخرطوم",
+      description:
+        "جزيرة نيلية عند ملتقى النيلين الأزرق والأبيض. تشتهر بالمزارع والبساتين وبحياة هادئة وسط العاصمة.",
+      imageUrl: "/images/tuti.jpg",
+      openingHours: "طوال اليوم",
+      entryFee: "مجاني",
+      roadStatus: "يُنصح بالتأكد قبل السفر",
+      nearbyFacilities: "مقاهٍ ومحلات صغيرة داخل الجزيرة، والمستشفيات في الخرطوم.",
+      services: {
+        create: [
+          {
+            providerName: "فاطمة سليمان",
+            serviceType: "ضيافة ريفية",
+            description: "جلسة ضيافة في بستان على النيل مع فواكه الموسم.",
+            price: 12000,
+            phone: "+249900000109",
+            isVerified: true,
+            isAvailable: true,
+          },
+          {
+            providerName: "علي دفع الله",
+            serviceType: "مواصلات محلية",
+            description: "عبور بالمعدية وجولة بالدراجة حول الجزيرة.",
+            price: 6000,
+            phone: "+249900000110",
+            isVerified: false,
+            isAvailable: true,
+          },
+          {
+            providerName: "بشرى عمر",
+            serviceType: "أكل شعبي",
+            description: "فطور سوداني (فول وطعمية وكبدة) في بيت العائلة.",
+            price: 7000,
+            phone: "+249900000111",
+            isVerified: false,
+            isAvailable: true,
+          },
+        ],
+      },
+    },
+    include: { services: true },
+  });
+
+  await prisma.destination.create({
+    data: {
+      name: "جبل مرة",
+      state: "وسط دارفور",
+      description:
+        "سلسلة جبال بركانية في قلب دارفور، مناخها معتدل وفيها شلالات وبحيرة فوهة دريبة. من أجمل الطبيعة في السودان.",
+      imageUrl: "/images/jebel-marra.webp",
+      openingHours: "طوال اليوم (نهاراً فقط)",
+      entryFee: "حسب المنطقة، يُحدد محلياً",
+      roadStatus: "مغلق مؤقتاً",
+      nearbyFacilities: "بيوت ضيافة في القرى المحيطة، وأقرب مستشفى في زالنجي.",
+      services: {
+        create: [
+          {
+            providerName: "خالد أبكر",
+            serviceType: "مرشد محلي",
+            description: "مرشد من أهل الجبل للمسارات والشلالات (عند فتح الطريق).",
+            price: 18000,
+            phone: "+249900000112",
+            isVerified: true,
+            isAvailable: true,
+          },
+          {
+            providerName: "نادية جمعة",
+            serviceType: "ضيافة ريفية",
+            description: "مبيت في بيت قروي مع وجبات من منتجات المزرعة.",
+            price: 22000,
+            phone: "+249900000113",
+            isVerified: false,
+            isAvailable: true,
+          },
+          {
+            providerName: "عبد الرحمن موسى",
+            serviceType: "أكل شعبي",
+            description: "عصيدة بملاح الويكة مع لبن طازج.",
+            price: 9000,
+            phone: "+249900000114",
+            isVerified: true,
+            isAvailable: true,
+          },
+        ],
+      },
+    },
+    include: { services: true },
+  });
+
+  // 3) ثلاثة حجوزات تجريبية بحالات مختلفة
+  await prisma.booking.createMany({
+    data: [
+      {
+        serviceId: meroe.services[0].id, // عثمان إدريس
+        touristName: "محمد الأمين",
+        touristPhone: "+249900000201",
+        visitDate: new Date("2026-12-15"),
+        guestsCount: 3,
+        notes: "نرغب في الوصول وقت الشروق",
+        status: "pending",
+      },
+      {
+        serviceId: barkal.services[0].id, // سعاد أحمد
+        touristName: "ريم عبد القادر",
+        touristPhone: "+249900000202",
+        visitDate: new Date("2026-12-20"),
+        guestsCount: 2,
+        notes: null,
+        status: "accepted",
+      },
+      {
+        serviceId: suakin.services[1].id, // يوسف آدم
+        touristName: "طارق حسين",
+        touristPhone: "+249900000203",
+        visitDate: new Date("2026-12-28"),
+        guestsCount: 5,
+        notes: "معنا طفلان",
+        status: "rejected",
+      },
+    ],
+  });
+
+  console.log("تمت تعبئة قاعدة البيانات ✅");
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());
+</file>
+
+<file path="src/app/admin/bookings/page.tsx">
+"use client";
+
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getJSON, sendJSON } from "@/lib/api";
+import type { Booking, BookingStatus } from "@/lib/types";
+import {
+  BOOKING_STATUS_COLOR,
+  BOOKING_STATUS_LABEL,
+  formatDate,
+  whatsappLink,
+} from "@/lib/utils";
+// import { errorBox, primaryBtn, secondaryBtn } from "@/lib/ui";
+import { qk } from "@/lib/queryKeys";
+import { primaryBtn, secondaryBtn } from "@/lib/ui";
+import QueryState from "@/components/QueryState";
+
+type Filter = "all" | BookingStatus;
+
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: "pending", label: "قيد الانتظار" },
+  { value: "accepted", label: "المقبولة" },
+  { value: "rejected", label: "المرفوضة" },
+  { value: "all", label: "الكل" },
+];
+
+// متابعة كل الحجوزات: الـ admin يقبل أو يرفض أي حجز (مثلاً عند غياب صاحب الخدمة)
+export default function AdminBookings() {
+  const queryClient = useQueryClient();
+  const [filter, setFilter] = useState<Filter>("pending");
+
+const query = useQuery({
+  queryKey: qk.bookings.admin,
+  queryFn: () => getJSON<Booking[]>("/api/bookings?scope=all"),
+});
+  const { data, isLoading, isError } = query;
+
+  const mutation = useMutation({
+    mutationFn: (v: { id: string; status: "accepted" | "rejected" }) =>
+      sendJSON(`/api/bookings/${v.id}`, "PATCH", { status: v.status }),
+    // يغطي كل نطاقات الحجوزات (mine, incoming, all)
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.bookings.all }),
+  });
+
+  const bookings = data ?? [];
+
+  // عدد كل حالة لعرضه على أزرار الفلتر
+  const counts: Record<Filter, number> = {
+    all: bookings.length,
+    pending: bookings.filter((b) => b.status === "pending").length,
+    accepted: bookings.filter((b) => b.status === "accepted").length,
+    rejected: bookings.filter((b) => b.status === "rejected").length,
+  };
+
+  const visible = filter === "all" ? bookings : bookings.filter((b) => b.status === filter);
+
+  return (
+    <>
+      <header>
+        <h1 className="font-display text-3xl font-bold text-nile sm:text-4xl">الحجوزات</h1>
+        <p className="mt-2 max-w-prose text-ink">
+          كل طلبات الحجز في المنصة. الأصل أن يردّ عليها صاحب الخدمة، وتتدخل أنت عند الحاجة.
+        </p>
+      </header>
+
+      <div role="group" aria-label="تصفية الحجوزات" className="flex flex-wrap gap-2">
+        {FILTERS.map((f) => (
+          <button
+            key={f.value}
+            type="button"
+            aria-pressed={filter === f.value}
+            onClick={() => setFilter(f.value)}
+            className={`inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium ${
+              filter === f.value
+                ? "border-nile bg-nile text-white"
+                : "border-line bg-white text-ink hover:bg-page"
+            }`}
+          >
+            {f.label} ({counts[f.value]})
+          </button>
+        ))}
+      </div>
+<QueryState query={query} errorTitle="تعذّر تحميل الحجوزات." />
+
+      {!isLoading && !isError && visible.length === 0 && (
+        <p className="text-ink">لا توجد حجوزات في هذا التصنيف.</p>
+      )}
+
+      <div className="border-t border-line">
+        {visible.map((b) => {
+          const pendingHere = mutation.isPending && mutation.variables?.id === b.id;
+          return (
+            <article key={b.id} className="border-b border-line py-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold text-ink">
+                  {b.service?.serviceType} — {b.service?.providerName}
+                </h2>
+                <span
+                  className={`rounded px-2 py-0.5 text-xs font-semibold ${BOOKING_STATUS_COLOR[b.status]}`}
+                >
+                  {BOOKING_STATUS_LABEL[b.status]}
+                </span>
+              </div>
+
+              <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                <div className="flex gap-2">
+                  <dt className="text-muted">المنطقة:</dt>
+                  <dd className="text-ink">{b.service?.destination.name}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="text-muted">السائح:</dt>
+                  <dd className="text-ink">{b.touristName}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="text-muted">هاتف السائح:</dt>
+                  <dd dir="ltr" className="text-ink">
+                    {b.touristPhone}
+                  </dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="text-muted">تاريخ الزيارة:</dt>
+                  <dd className="text-ink">{formatDate(b.visitDate)}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="text-muted">عدد الأفراد:</dt>
+                  <dd className="text-ink">{b.guestsCount}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="text-muted">تاريخ الطلب:</dt>
+                  <dd className="text-ink">{formatDate(b.createdAt)}</dd>
+                </div>
+                {b.notes && (
+                  <div className="flex gap-2 sm:col-span-2">
+                    <dt className="text-muted">ملاحظات:</dt>
+                    <dd className="text-ink">{b.notes}</dd>
+                  </div>
+                )}
+              </dl>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                {b.status !== "accepted" && (
+                  <button
+                    type="button"
+                    disabled={pendingHere}
+                    onClick={() => mutation.mutate({ id: b.id, status: "accepted" })}
+                    className={primaryBtn}
+                  >
+                    اقبل
+                  </button>
+                )}
+                {b.status !== "rejected" && (
+                  <button
+                    type="button"
+                    disabled={pendingHere}
+                    onClick={() => mutation.mutate({ id: b.id, status: "rejected" })}
+                    className={`${secondaryBtn} text-[#8F1D1D]`}
+                  >
+                    {b.status === "accepted" ? "ألغِ القبول" : "ارفض"}
+                  </button>
+                )}
+                <a
+                  href={whatsappLink(
+                    b.touristPhone,
+                    `مرحباً ${b.touristName}، بخصوص طلب حجزك بتاريخ ${formatDate(b.visitDate)}.`
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={secondaryBtn}
+                >
+                  تواصل مع السائح
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {mutation.isError && (
+        <p role="alert" className="text-sm font-medium text-[#8F1D1D]">
+          لم تتغير حالة الحجز. {mutation.error.message}
+        </p>
+      )}
+    </>
+  );
+}
+</file>
+
+<file path="src/app/admin/destinations/page.tsx">
+"use client";
+
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getJSON, sendJSON } from "@/lib/api";
+import type { Destination } from "@/lib/types";
+import { ROAD_STATUSES, destinationPatchSchema } from "@/lib/validators";
+import { formatDate, roadStatusColor } from "@/lib/utils";
+// import { errorBox, fieldClass, labelClass, primaryBtn, secondaryBtn } from "@/lib/ui";
+import { qk } from "@/lib/queryKeys";
+import { fieldClass, labelClass, primaryBtn, secondaryBtn , errorBox} from "@/lib/ui";
+import QueryState from "@/components/QueryState";
+
+// نموذج تعديل بطاقة الجاهزية (يُنشأ عند الفتح فقط، فتؤخذ القيم الابتدائية من المنطقة)
+function EditCardForm({
+  destination,
+  onDone,
+}: {
+  destination: Destination;
+  onDone: (saved: boolean) => void;
+}) {
+  const queryClient = useQueryClient();
+  const [openingHours, setOpeningHours] = useState(destination.openingHours);
+  const [entryFee, setEntryFee] = useState(destination.entryFee);
+  const [roadStatus, setRoadStatus] = useState(destination.roadStatus);
+  const [nearbyFacilities, setNearbyFacilities] = useState(destination.nearbyFacilities);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: (body: unknown) =>
+      sendJSON<Destination>(`/api/destinations/${destination.id}`, "PATCH", body),
+    onSuccess: () => {
+      // البطاقة تظهر في الرئيسية وصفحة المنطقة
+      queryClient.invalidateQueries({ queryKey: qk.destinations });
+      queryClient.invalidateQueries({ queryKey: qk.destinationAll });
+      onDone(true);
+    },
+  });
+
+  function handleSubmit() {
+    setFormError(null);
+    const parsed = destinationPatchSchema.safeParse({
+      openingHours: openingHours.trim(),
+      entryFee: entryFee.trim(),
+      roadStatus,
+      nearbyFacilities: nearbyFacilities.trim(),
+    });
+    if (!parsed.success) {
+      setFormError(parsed.error.issues[0].message);
+      return;
+    }
+    mutation.mutate(parsed.data);
+  }
+
+  const id = destination.id;
+
+  
+
+  return (
+    <div
+      role="group"
+      aria-label={`تعديل بطاقة ${destination.name}`}
+      className="mt-4 grid gap-4 border-t border-line pt-4"
+    >
+      <div>
+        <label htmlFor={`hours-${id}`} className={labelClass}>
+          مواعيد العمل
+        </label>
+        <input
+          id={`hours-${id}`}
+          type="text"
+          value={openingHours}
+          onChange={(e) => setOpeningHours(e.target.value)}
+          className={fieldClass}
+        />
+      </div>
+
+      <div>
+        <label htmlFor={`fee-${id}`} className={labelClass}>
+          رسوم الدخول
+        </label>
+        <input
+          id={`fee-${id}`}
+          type="text"
+          value={entryFee}
+          onChange={(e) => setEntryFee(e.target.value)}
+          className={fieldClass}
+        />
+      </div>
+
+      <div>
+        <label htmlFor={`road-${id}`} className={labelClass}>
+          حالة الطريق
+        </label>
+        <select
+          id={`road-${id}`}
+          value={roadStatus}
+          onChange={(e) => setRoadStatus(e.target.value)}
+          className={fieldClass}
+        >
+          {ROAD_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor={`facilities-${id}`} className={labelClass}>
+          أقرب المرافق (سكن، مطاعم، إسعاف)
+        </label>
+        <textarea
+          id={`facilities-${id}`}
+          rows={3}
+          value={nearbyFacilities}
+          onChange={(e) => setNearbyFacilities(e.target.value)}
+          className={fieldClass}
+        />
+      </div>
+
+      {(formError || mutation.isError) && (
+        <p role="alert" className={errorBox}>
+          {formError ?? mutation.error?.message}
+        </p>
+      )}
+
+      <div className="flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={handleSubmit}
+          disabled={mutation.isPending}
+          className={primaryBtn}
+        >
+          {mutation.isPending ? "جاري الحفظ..." : "احفظ البطاقة"}
+        </button>
+        <button
+          type="button"
+          onClick={() => onDone(false)}
+          disabled={mutation.isPending}
+          className={secondaryBtn}
+        >
+          إلغاء
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// الـ admin يحدّث بطاقة جاهزية الزيارة لكل منطقة
+export default function AdminDestinations() {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [savedMessage, setSavedMessage] = useState<string | null>(null);
+
+const query = useQuery({
+  queryKey: qk.destinations,
+  queryFn: () => getJSON<Destination[]>("/api/destinations"),
+});
+const { data, isLoading, isError } = query;
+
+  const destinations = data ?? [];
+
+  return (
+    <>
+      <header>
+        <h1 className="font-display text-3xl font-bold text-nile sm:text-4xl">
+          بطاقات المناطق
+        </h1>
+        <p className="mt-2 max-w-prose text-ink">
+          حدّث مواعيد العمل والرسوم وحالة الطريق حتى يعرف السائح ما ينتظره قبل السفر.
+        </p>
+      </header>
+
+      <p
+        role="note"
+        className="rounded-md border border-[#E8D49A] bg-[#FBF3DC] px-4 py-3 text-sm font-medium text-[#5C4100]"
+      >
+        لا تضع حالة &quot;سالك&quot; إلا عن تأكد، فالوضع الأمني يتغير.
+      </p>
+
+      {savedMessage && (
+        <p
+          role="status"
+          className="rounded-md border border-[#B7DCC3] bg-[#DDEFE3] px-4 py-3 text-sm font-medium text-[#165A30]"
+        >
+          {savedMessage}
+        </p>
+      )}
+<QueryState query={query} errorTitle="تعذّر تحميل المناطق." />
+
+      {!isLoading && !isError && destinations.length === 0 && (
+        <p className="text-ink">لا توجد مناطق بعد.</p>
+      )}
+
+      <ul className="grid gap-4">
+        {destinations.map((d) => {
+          const isEditing = editingId === d.id;
+          return (
+            <li key={d.id} className="rounded-md border border-line bg-white p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-nile">{d.name}</h2>
+                  <p className="text-sm text-muted">{d.state}</p>
+                  <p className="mt-1 text-sm text-muted">
+                    {d.lastVerifiedAt
+                      ? `آخر تحديث: ${formatDate(d.lastVerifiedAt)}`
+                      : "لم تُحدَّث بعد"}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <span
+                    className={`rounded px-2 py-0.5 text-xs font-semibold ${roadStatusColor(
+                      d.roadStatus
+                    )}`}
+                  >
+                    {d.roadStatus}
+                  </span>
+                  {!isEditing && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSavedMessage(null);
+                        setEditingId(d.id);
+                      }}
+                      className={secondaryBtn}
+                    >
+                      عدّل البطاقة
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {isEditing && (
+                <EditCardForm
+                  destination={d}
+                  onDone={(saved) => {
+                    setEditingId(null);
+                    if (saved) setSavedMessage("تم تحديث البطاقة");
+                  }}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+</file>
+
+<file path="src/app/admin/requests/page.tsx">
+"use client";
+
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getJSON, sendJSON } from "@/lib/api";
+import type { ProviderRequest, ProviderRequestStatus } from "@/lib/types";
+import { formatDate, whatsappLink } from "@/lib/utils";
+// import { errorBox, primaryBtn, secondaryBtn } from "@/lib/ui";
+import { qk } from "@/lib/queryKeys";
+import { primaryBtn, secondaryBtn } from "@/lib/ui";
+import QueryState from "@/components/QueryState";
+
+const STATUS_LABEL: Record<ProviderRequestStatus, string> = {
+  pending: "قيد المراجعة",
+  approved: "مقبول",
+  rejected: "مرفوض",
+};
+
+const STATUS_COLOR: Record<ProviderRequestStatus, string> = {
+  pending: "bg-[#E6ECEA] text-ink",
+  approved: "bg-[#DDEFE3] text-[#165A30]",
+  rejected: "bg-[#F8DDDA] text-[#8F1D1D]",
+};
+
+// مراجعة طلبات الانضمام: القبول يحوّل دور المستخدم إلى provider
+export default function AdminRequests() {
+  const queryClient = useQueryClient();
+  const [approvedNotice, setApprovedNotice] = useState(false);
+
+const query = useQuery({
+  queryKey: qk.providerRequests,
+  queryFn: () => getJSON<ProviderRequest[]>("/api/provider-requests"),
+});
+const { data, isLoading, isError } = query;
+
+  const mutation = useMutation({
+    mutationFn: (v: { id: string; status: "approved" | "rejected" }) =>
+      sendJSON(`/api/provider-requests/${v.id}`, "PATCH", { status: v.status }),
+    onSuccess: (_data, v) => {
+      setApprovedNotice(v.status === "approved");
+      queryClient.invalidateQueries({ queryKey: qk.providerRequests });
+    },
+    onMutate: () => setApprovedNotice(false),
+  });
+
+  // المعلّقة أولاً، وداخل كل مجموعة الأحدث أولاً
+  const requests = [...(data ?? [])].sort((a, b) => {
+    const pa = a.status === "pending" ? 0 : 1;
+    const pb = b.status === "pending" ? 0 : 1;
+    if (pa !== pb) return pa - pb;
+    return b.createdAt.localeCompare(a.createdAt);
+  });
+
+  return (
+    <>
+      <header>
+        <h1 className="font-display text-3xl font-bold text-nile sm:text-4xl">طلبات الانضمام</h1>
+        <p className="mt-2 max-w-prose text-ink">
+          راجع طلبات السياح الراغبين في تقديم خدماتهم كأبناء منطقة.
+        </p>
+      </header>
+
+      {approvedNotice && (
+        <p role="status" className="rounded-md bg-[#DDEFE3] px-4 py-3 text-[#165A30]">
+          تم تفعيل دور ابن المنطقة، سيظهر للمستخدم بعد تحديث الجلسة (تسجيل خروج ثم دخول).
+        </p>
+      )}
+
+ <QueryState query={query} errorTitle="تعذّر تحميل الطلبات." />
+
+      {!isLoading && !isError && requests.length === 0 && (
+        <p className="text-ink">لا توجد طلبات انضمام.</p>
+      )}
+
+      <div className="border-t border-line">
+        {requests.map((r) => {
+          const pendingHere = mutation.isPending && mutation.variables?.id === r.id;
+          return (
+            <article key={r.id} className="border-b border-line py-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold text-ink">{r.fullName}</h2>
+                <span className={`rounded px-2 py-0.5 text-xs font-semibold ${STATUS_COLOR[r.status]}`}>
+                  {STATUS_LABEL[r.status]}
+                </span>
+              </div>
+
+              <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                <div className="flex gap-2">
+                  <dt className="text-muted">الهاتف:</dt>
+                  <dd dir="ltr" className="text-ink">
+                    {r.phone}
+                  </dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="text-muted">المنطقة:</dt>
+                  <dd className="text-ink">{r.destination?.name}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="text-muted">نوع الخدمة:</dt>
+                  <dd className="text-ink">{r.serviceType}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="text-muted">تاريخ التقديم:</dt>
+                  <dd className="text-ink">{formatDate(r.createdAt)}</dd>
+                </div>
+                {r.note && (
+                  <div className="flex gap-2 sm:col-span-2">
+                    <dt className="text-muted">ملاحظة:</dt>
+                    <dd className="text-ink">{r.note}</dd>
+                  </div>
+                )}
+              </dl>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                {/* المرفوض يمكن قبوله لاحقاً، والمقبول لا أزرار له */}
+                {r.status !== "approved" && (
+                  <button
+                    type="button"
+                    disabled={pendingHere}
+                    onClick={() => mutation.mutate({ id: r.id, status: "approved" })}
+                    className={primaryBtn}
+                  >
+                    اقبل
+                  </button>
+                )}
+                {r.status === "pending" && (
+                  <button
+                    type="button"
+                    disabled={pendingHere}
+                    onClick={() => mutation.mutate({ id: r.id, status: "rejected" })}
+                    className={`${secondaryBtn} text-[#8F1D1D]`}
+                  >
+                    ارفض
+                  </button>
+                )}
+                <a
+                  href={whatsappLink(r.phone, `مرحباً ${r.fullName}، بخصوص طلب انضمامك كابن منطقة.`)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={secondaryBtn}
+                >
+                  تواصل عبر واتساب
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {mutation.isError && (
+        <p role="alert" className="text-sm font-medium text-[#8F1D1D]">
+          لم تتغير حالة الطلب. {mutation.error.message}
+        </p>
+      )}
+    </>
+  );
+}
+</file>
+
+<file path="src/app/admin/services/page.tsx">
+"use client";
+
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getJSON, sendJSON } from "@/lib/api";
+import type { LocalService } from "@/lib/types";
+import { formatPrice } from "@/lib/utils";
+// import { errorBox, primaryBtn, secondaryBtn } from "@/lib/ui";
+import { qk } from "@/lib/queryKeys";
+import { primaryBtn, secondaryBtn } from "@/lib/ui";
+import QueryState from "@/components/QueryState";
+
+// توثيق الخدمات: الـ admin يمنح شارة "ابن المنطقة الموثّق" أو يسحبها
+export default function AdminServices() {
+  const queryClient = useQueryClient();
+  const [onlyUnverified, setOnlyUnverified] = useState(true);
+
+const query = useQuery({
+  queryKey: qk.services,
+  queryFn: () => getJSON<LocalService[]>("/api/services"),
+});
+const { data, isLoading, isError } = query;
+
+  const verifyMutation = useMutation({
+    mutationFn: (v: { id: string; isVerified: boolean }) =>
+      sendJSON(`/api/services/${v.id}`, "PATCH", { isVerified: v.isVerified }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: qk.services });
+      // الشارة تظهر في الرئيسية وصفحة المنطقة
+      queryClient.invalidateQueries({ queryKey: qk.destinations });
+      queryClient.invalidateQueries({ queryKey: qk.destinationAll });
+    },
+  });
+
+  const services = data ?? [];
+  const visible = onlyUnverified ? services.filter((s) => !s.isVerified) : services;
+
+  const th = "px-3 py-2 text-start text-sm font-semibold text-muted";
+  const td = "px-3 py-3 text-sm text-ink";
+
+  return (
+    <>
+      <header>
+        <h1 className="font-display text-3xl font-bold text-nile sm:text-4xl">الخدمات</h1>
+        <p className="mt-2 max-w-prose text-ink">
+          راجع الخدمات الجديدة ووثّق من تتأكد أنه من أبناء المنطقة.
+        </p>
+      </header>
+
+      <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-ink">
+        <input
+          type="checkbox"
+          checked={onlyUnverified}
+          onChange={(e) => setOnlyUnverified(e.target.checked)}
+          className="h-5 w-5"
+        />
+        غير الموثّقة فقط
+      </label>
+
+  <QueryState query={query} errorTitle="تعذّر تحميل الخدمات." />
+
+      {!isLoading && !isError && visible.length === 0 && (
+        <p className="text-ink">لا توجد خدمات تطابق الفلتر.</p>
+      )}
+
+      {visible.length > 0 && (
+        <div className="overflow-x-auto rounded-md border border-line bg-white">
+          <table className="w-full min-w-[40rem]">
+            <thead className="border-b border-line">
+              <tr>
+                <th scope="col" className={th}>المزود</th>
+                <th scope="col" className={th}>النوع</th>
+                <th scope="col" className={th}>المنطقة</th>
+                <th scope="col" className={th}>السعر</th>
+                <th scope="col" className={th}>التوثيق</th>
+                <th scope="col" className={th}>التوفر</th>
+                <th scope="col" className={th}>إجراء</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((s) => {
+                const pendingHere =
+                  verifyMutation.isPending && verifyMutation.variables?.id === s.id;
+                return (
+                  <tr key={s.id} className="border-b border-line last:border-b-0">
+                    <td className={`${td} font-medium`}>{s.providerName}</td>
+                    <td className={td}>{s.serviceType}</td>
+                    <td className={td}>{s.destination?.name}</td>
+                    <td className={td}>{formatPrice(s.price)}</td>
+                    <td className={td}>
+                      <span
+                        className={`rounded px-2 py-0.5 text-xs font-semibold ${
+                          s.isVerified ? "bg-[#F6E7BF] text-[#5C4100]" : "bg-[#E6ECEA] text-muted"
+                        }`}
+                      >
+                        {s.isVerified ? "موثّقة ✓" : "غير موثّقة"}
+                      </span>
+                    </td>
+                    <td className={td}>
+                      <span
+                        className={`rounded px-2 py-0.5 text-xs font-semibold ${
+                          s.isAvailable ? "bg-[#DDEFE3] text-[#165A30]" : "bg-[#E6ECEA] text-muted"
+                        }`}
+                      >
+                        {s.isAvailable ? "متاحة" : "غير متاحة"}
+                      </span>
+                    </td>
+                    <td className={td}>
+                      <button
+                        type="button"
+                        disabled={pendingHere}
+                        onClick={() =>
+                          verifyMutation.mutate({ id: s.id, isVerified: !s.isVerified })
+                        }
+                        className={s.isVerified ? secondaryBtn : primaryBtn}
+                      >
+                        {s.isVerified ? "ألغِ التوثيق" : "وثّق"}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {verifyMutation.isError && (
+        <p role="alert" className="text-sm font-medium text-[#8F1D1D]">
+          لم يتغير التوثيق. {verifyMutation.error.message}
+        </p>
+      )}
+    </>
+  );
+}
+</file>
+
+<file path="src/app/admin/layout.tsx">
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import RequireRole from "@/components/RequireRole";
+
+const links = [
+  { href: "/admin", label: "نظرة عامة" },
+  { href: "/admin/services", label: "الخدمات" },
+  { href: "/admin/requests", label: "طلبات الانضمام" },
+  { href: "/admin/bookings", label: "الحجوزات" },
+  { href: "/admin/destinations", label: "المناطق" },
+];
+
+// الهيكل المرئي لصفحات الإدارة (الشريط الجانبي والمحتوى)
+function AdminShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+
+  // الرئيسية فعّالة عند المطابقة التامة فقط، وغيرها بـ startsWith
+  function isActive(href: string) {
+    return href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+  }
+
+  const base = "inline-flex min-h-11 items-center rounded px-3 text-sm font-medium sm:px-4";
+
+  return (
+    <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:py-12">
+      <nav
+        aria-label="تنقل الإدارة"
+        className="flex flex-wrap gap-1 rounded-md border border-line bg-white p-0.5"
+      >
+        {links.map((l) => (
+          <Link
+            key={l.href}
+            href={l.href}
+            aria-current={isActive(l.href) ? "page" : undefined}
+            className={`${base} ${isActive(l.href) ? "bg-nile text-white" : "text-ink hover:bg-page"}`}
+          >
+            {l.label}
+          </Link>
+        ))}
+      </nav>
+
+      {children}
+    </main>
+  );
+}
+
+// حماية الإدارة: فقط المشرف يرى المحتوى
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <RequireRole roles={["admin"]}>
+      <AdminShell>{children}</AdminShell>
+    </RequireRole>
+  );
+}
+</file>
+
+<file path="src/app/admin/page.tsx">
+"use client";
+
+import { useMemo } from "react";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { getJSON } from "@/lib/api";
+import type { Booking, Destination, LocalService, ProviderRequest } from "@/lib/types";
+import { BOOKING_STATUS_LABEL } from "@/lib/utils";
+import { errorBox, secondaryBtn } from "@/lib/ui";
+import { qk } from "@/lib/queryKeys";
+
+// بطاقة رقم مختصرة (رابط إن مُرِّر href)
+function Stat({ label, value, href }: { label: string; value: number; href?: string }) {
+  const body = (
+    <>
+      <p className="font-display text-3xl font-bold text-nile">{value}</p>
+      <p className="mt-1 text-sm text-ink">{label}</p>
+    </>
+  );
+  const cls = "block rounded-md border border-line bg-white p-4";
+  return href ? (
+    <Link href={href} className={`${cls} hover:bg-page`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+// نظرة عامة: كل الأرقام تُحسب في المتصفح من الـ API الموجود (بدون endpoints إحصائيات)
+export default function AdminOverview() {
+  const destinationsQuery = useQuery({
+    queryKey: qk.destinations,
+    queryFn: () => getJSON<Destination[]>("/api/destinations"),
+  });
+  const servicesQuery = useQuery({
+    queryKey: qk.services,
+    queryFn: () => getJSON<LocalService[]>("/api/services"),
+  });
+  const bookingsQuery = useQuery({
+    queryKey: qk.bookings.admin,
+    queryFn: () => getJSON<Booking[]>("/api/bookings?scope=all"),
+  });
+  const requestsQuery = useQuery({
+    queryKey: qk.providerRequests,
+    queryFn: () => getJSON<ProviderRequest[]>("/api/provider-requests"),
+  });
+
+  const destinations = destinationsQuery.data;
+  const services = servicesQuery.data;
+  const bookings = bookingsQuery.data;
+  const requests = requestsQuery.data;
+
+  const stats = useMemo(() => {
+    if (!destinations || !services || !bookings || !requests) return null;
+
+    // الحجوزات حسب الحالة + نسبة القبول
+    const byStatus = { pending: 0, accepted: 0, rejected: 0 };
+    for (const b of bookings) byStatus[b.status] += 1;
+    const decided = byStatus.accepted + byStatus.rejected;
+    const acceptRate = decided === 0 ? null : Math.round((byStatus.accepted / decided) * 100);
+
+    // أكثر المناطق طلباً (أول 5)
+    const counts = new Map<string, number>();
+    for (const b of bookings) {
+      const name = b.service?.destination.name;
+      if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    const topDestinations = Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+
+    return {
+      unverified: services.filter((s) => !s.isVerified).length,
+      pendingRequests: requests.filter((r) => r.status === "pending").length,
+      byStatus,
+      acceptRate,
+      topDestinations,
+      topMax: topDestinations[0]?.[1] ?? 1,
+      // مناطق بلا خدمات متاحة = فجوة في التغطية
+      uncovered: destinations.filter((d) => (d.availableServices ?? 0) === 0),
+    };
+  }, [destinations, services, bookings, requests]);
+
+  const queries = [destinationsQuery, servicesQuery, bookingsQuery, requestsQuery];
+  const failed = queries.find((q) => q.isError);
+  const sectionTitle = "font-display text-2xl font-bold text-nile";
+
+  return (
+    <>
+      <header>
+        <h1 className="font-display text-3xl font-bold text-nile sm:text-4xl">نظرة عامة</h1>
+        <p className="mt-2 max-w-prose text-ink">أرقام المنصة الآن، وما يحتاج إلى مراجعتك.</p>
+      </header>
+
+      {failed && (
+        <div role="alert" className={`${errorBox} flex flex-wrap items-center justify-between gap-3`}>
+          <p>تعذّر تحميل الإحصائيات. {failed.error?.message}</p>
+          <button
+            type="button"
+            onClick={() => queries.forEach((q) => q.refetch())}
+            className={secondaryBtn}
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      )}
+
+      {!stats && !failed && <p className="text-muted">جاري التحميل...</p>}
+
+      {stats && destinations && services && (
+        <>
+          <section aria-label="أرقام عامة" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Stat label="منطقة سياحية" value={destinations.length} />
+            <Stat label="خدمة" value={services.length} />
+            <Stat label="خدمات تنتظر التوثيق" value={stats.unverified} href="/admin/services" />
+            <Stat label="طلبات انضمام معلّقة" value={stats.pendingRequests} href="/admin/requests" />
+          </section>
+
+          <section aria-labelledby="bookings-title">
+            <h2 id="bookings-title" className={sectionTitle}>
+              الحجوزات
+            </h2>
+            <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {(["pending", "accepted", "rejected"] as const).map((s) => (
+                <div key={s} className="rounded-md border border-line bg-white p-4">
+                  <dd className="font-display text-2xl font-bold text-nile">{stats.byStatus[s]}</dd>
+                  <dt className="mt-1 text-sm text-ink">{BOOKING_STATUS_LABEL[s]}</dt>
+                </div>
+              ))}
+              <div className="rounded-md border border-line bg-white p-4">
+                <dd className="font-display text-2xl font-bold text-nile">
+                  {stats.acceptRate === null ? "—" : `${stats.acceptRate}%`}
+                </dd>
+                <dt className="mt-1 text-sm text-ink">
+                  {stats.acceptRate === null ? "نسبة القبول: لا توجد بيانات بعد" : "نسبة القبول"}
+                </dt>
+              </div>
+            </dl>
+          </section>
+
+          <section aria-labelledby="top-title">
+            <h2 id="top-title" className={sectionTitle}>
+              أكثر المناطق طلباً
+            </h2>
+            {stats.topDestinations.length === 0 ? (
+              <p className="mt-3 text-ink">لا توجد حجوزات بعد.</p>
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {stats.topDestinations.map(([name, count]) => (
+                  <li key={name}>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-ink">{name}</span>
+                      <span className="font-semibold text-nile">{count} حجز</span>
+                    </div>
+                    {/* شريط أفقي بسيط: عرضه نسبة العدد إلى الأكبر */}
+                    <div className="mt-1 h-2 rounded bg-line" aria-hidden="true">
+                      <div
+                        className="h-2 rounded bg-action"
+                        style={{ width: `${(count / stats.topMax) * 100}%` }}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-labelledby="gap-title">
+            <h2 id="gap-title" className={sectionTitle}>
+              مناطق بلا خدمات متاحة
+            </h2>
+            {stats.uncovered.length === 0 ? (
+              <p className="mt-3 text-ink">كل المناطق فيها خدمات متاحة.</p>
+            ) : (
+              <>
+                <p className="mt-2 text-sm text-muted">
+                  هذه المناطق لا يستطيع السائح حجز أي خدمة فيها الآن، وهي فجوة في التغطية.
+                </p>
+                <ul className="mt-3 border-t border-line">
+                  {stats.uncovered.map((d) => (
+                    <li key={d.id} className="border-b border-line py-3 text-ink">
+                      {d.name} <span className="text-sm text-muted">· ولاية {d.state}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+        </>
+      )}
+    </>
+  );
+}
+</file>
+
+<file path="src/app/api/bookings/[id]/route.ts">
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { bookingStatusSchema } from "@/lib/validators";
+
+// PATCH /api/bookings/[id] → قبول أو رفض الطلب
+// provider: لحجوزات خدماته فقط، و admin: للكل
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await requireRole("provider", "admin");
+    if (session instanceof Response) return session;
+
+    const { id } = await params;
+
+    const body = await request.json().catch(() => null);
+    const parsed = bookingStatusSchema.safeParse(body);
+    if (!parsed.success) {
+      return Response.json({ error: parsed.error.issues[0].message }, { status: 400 });
+    }
+
+    const existing = await prisma.booking.findUnique({
+      where: { id },
+      include: { service: { select: { ownerId: true } } },
+    });
+    if (!existing) {
+      return Response.json({ error: "غير موجود" }, { status: 404 });
+    }
+
+    // الـ provider يتعامل مع حجوزات خدماته فقط
+    if (session.role === "provider" && existing.service.ownerId !== session.userId) {
+      return Response.json({ error: "ليس لديك صلاحية لهذه العملية" }, { status: 403 });
+    }
+
+    const booking = await prisma.booking.update({
+      where: { id },
+      data: { status: parsed.data.status },
+    });
+    return Response.json(booking);
+  } catch (error) {
+    // P2025 = السجل حُذف أثناء العملية
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      return Response.json({ error: "غير موجود" }, { status: 404 });
+    }
+    return Response.json({ error: "حدث خطأ في الخادم" }, { status: 500 });
+  }
+}
+</file>
+
+<file path="src/app/api/bookings/route.ts">
+import { prisma } from "@/lib/prisma";
+import { requireRole, requireSignedIn } from "@/lib/auth";
+import { bookingSchema } from "@/lib/validators";
+
+export const dynamic = "force-dynamic";
+
+// الحقول التي نرجعها عن الخدمة داخل الحجز
+const serviceSelect = {
+  id: true,
+  providerName: true,
+  serviceType: true,
+  destination: { select: { name: true } },
+} as const;
+
+// GET /api/bookings?scope=mine|incoming|all (الافتراضي mine)
+// mine     → حجوزاتي كسائح (أي مسجّل)
+// incoming → الحجوزات الواردة لخدماتي (provider)
+// all      → كل الحجوزات (admin فقط)
+export async function GET(request: Request) {
+  try {
+    const scope = new URL(request.url).searchParams.get("scope") ?? "mine";
+
+    if (scope === "mine") {
+      const session = await requireSignedIn();
+      if (session instanceof Response) return session;
+
+      const bookings = await prisma.booking.findMany({
+        where: { userId: session.userId },
+        orderBy: { createdAt: "desc" },
+        include: { service: { select: { ...serviceSelect, phone: true } } },
+      });
+
+      // خصوصية: رقم صاحب الخدمة لا يظهر للسائح إلا بعد قبول الحجز
+      const safe = bookings.map((b) => {
+        if (b.status === "accepted") return b;
+        const { phone, ...service } = b.service;
+        void phone;
+        return { ...b, service };
+      });
+      return Response.json(safe);
+    }
+
+    if (scope === "incoming") {
+      const session = await requireRole("provider", "admin");
+      if (session instanceof Response) return session;
+
+      const bookings = await prisma.booking.findMany({
+        where: { service: { ownerId: session.userId } },
+        orderBy: { createdAt: "desc" },
+        include: { service: { select: serviceSelect } },
+      });
+      return Response.json(bookings);
+    }
+
+    if (scope === "all") {
+      const session = await requireRole("admin");
+      if (session instanceof Response) return session;
+
+      const bookings = await prisma.booking.findMany({
+        orderBy: { createdAt: "desc" },
+        include: { service: { select: serviceSelect } },
+      });
+      return Response.json(bookings);
+    }
+
+    return Response.json({ error: "نطاق غير صحيح" }, { status: 400 });
+  } catch {
+    return Response.json({ error: "حدث خطأ في الخادم" }, { status: 500 });
+  }
+}
+
+// POST /api/bookings → طلب حجز جديد (pending) من مستخدم مسجّل
+export async function POST(request: Request) {
+  try {
+    const session = await requireSignedIn();
+    if (session instanceof Response) return session;
+
+    const body = await request.json().catch(() => null);
+    const parsed = bookingSchema.safeParse(body);
+    if (!parsed.success) {
+      return Response.json({ error: parsed.error.issues[0].message }, { status: 400 });
+    }
+    const data = parsed.data;
+
+    // الخدمة لازم تكون موجودة ومتاحة
+    const service = await prisma.localService.findUnique({
+      where: { id: data.serviceId },
+    });
+    if (!service || !service.isAvailable) {
+      return Response.json({ error: "هذه الخدمة غير متاحة حالياً" }, { status: 400 });
+    }
+
+    // نتحقق من التاريخ: صحيح وليس في الماضي
+    const visitDate = new Date(data.visitDate);
+    if (Number.isNaN(visitDate.getTime())) {
+      return Response.json({ error: "تاريخ الزيارة غير صحيح" }, { status: 400 });
+    }
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    if (visitDate < today) {
+      return Response.json({ error: "لا يمكن الحجز في تاريخ سابق" }, { status: 400 });
+    }
+
+    const booking = await prisma.booking.create({
+      data: {
+        serviceId: data.serviceId,
+        userId: session.userId,
+        touristName: data.touristName,
+        touristPhone: data.touristPhone,
+        visitDate,
+        guestsCount: data.guestsCount,
+        notes: data.notes || null,
+        status: "pending",
+      },
+    });
+    return Response.json(booking, { status: 201 });
+  } catch {
+    return Response.json({ error: "حدث خطأ في الخادم" }, { status: 500 });
+  }
+}
+</file>
+
+<file path="src/app/api/destinations/[id]/route.ts">
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { destinationPatchSchema } from "@/lib/validators";
+
+// GET /api/destinations/[id] → المنطقة + خدماتها (الموثّقة أولاً ثم الأرخص)
+// عام: يراه الجميع بدون تسجيل دخول
+// في Next.js 16 قيمة params هي Promise ولازم نستعمل await
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+
+    const destination = await prisma.destination.findUnique({
+      where: { id },
+      include: {
+        services: { orderBy: [{ isVerified: "desc" }, { price: "asc" }] },
+      },
+    });
+
+    if (!destination) {
+      return Response.json({ error: "غير موجود" }, { status: 404 });
+    }
+    return Response.json(destination);
+  } catch {
+    return Response.json({ error: "حدث خطأ في الخادم" }, { status: 500 });
+  }
+}
+
+// PATCH /api/destinations/[id] → تحديث بطاقة جاهزية الزيارة (admin فقط)
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await requireRole("admin");
+    if (session instanceof Response) return session;
+
+    const { id } = await params;
+
+    const body = await request.json().catch(() => null);
+    const parsed = destinationPatchSchema.safeParse(body);
+    if (!parsed.success) {
+      return Response.json({ error: parsed.error.issues[0].message }, { status: 400 });
+    }
+
+    // نسجّل وقت آخر تحديث للبطاقة
+    const destination = await prisma.destination.update({
+      where: { id },
+      data: { ...parsed.data, lastVerifiedAt: new Date() },
+    });
+    return Response.json(destination);
+  } catch (error) {
+    // P2025 = المنطقة غير موجودة
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      return Response.json({ error: "غير موجود" }, { status: 404 });
+    }
+    return Response.json({ error: "حدث خطأ في الخادم" }, { status: 500 });
+  }
+}
+</file>
+
+<file path="src/app/api/destinations/route.ts">
+import { prisma } from "@/lib/prisma";
+
+// نمنع التخزين المؤقت: البيانات تتغير عند توفّر الخدمات
+export const dynamic = "force-dynamic";
+
+// GET /api/destinations → كل المناطق مع عدد الخدمات المتاحة
+export async function GET() {
+  try {
+    const destinations = await prisma.destination.findMany({
+      orderBy: { name: "asc" },
+      include: { services: { select: { isAvailable: true } } },
+    });
+
+    // نحسب availableServices ونحذف مصفوفة services من الرد
+    const result = destinations.map(({ services, ...destination }) => ({
+      ...destination,
+      availableServices: services.filter((s) => s.isAvailable).length,
+    }));
+
+    return Response.json(result);
+  } catch {
+    return Response.json({ error: "حدث خطأ في الخادم" }, { status: 500 });
+  }
+}
+</file>
+
+<file path="src/app/api/provider-requests/[id]/route.ts">
+import { Prisma } from "@prisma/client";
+import { clerkClient } from "@clerk/nextjs/server";
+import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { providerRequestStatusSchema } from "@/lib/validators";
+
+// PATCH /api/provider-requests/[id] → قبول أو رفض طلب الانضمام (admin فقط)
+// عند القبول يتحول دور المستخدم في Clerk إلى provider
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await requireRole("admin");
+    if (session instanceof Response) return session;
+
+    const { id } = await params;
+
+    const body = await request.json().catch(() => null);
+    const parsed = providerRequestStatusSchema.safeParse(body);
+    if (!parsed.success) {
+      return Response.json({ error: parsed.error.issues[0].message }, { status: 400 });
+    }
+
+    const existing = await prisma.providerRequest.findUnique({ where: { id } });
+    if (!existing) {
+      return Response.json({ error: "غير موجود" }, { status: 404 });
+    }
+    if (existing.status === "approved") {
+      return Response.json({ error: "تم قبول هذا الطلب سابقاً" }, { status: 400 });
+    }
+
+    // نغيّر الدور في Clerk أولاً: إن فشل لا نغيّر حالة الطلب ويمكن إعادة المحاولة
+    if (parsed.data.status === "approved") {
+      const client = await clerkClient(); // دالة غير متزامنة في الإصدارات الحديثة
+      await client.users.updateUserMetadata(existing.userId, {
+        publicMetadata: { role: "provider" },
+      });
+    }
+
+    const updated = await prisma.providerRequest.update({
+      where: { id },
+      data: { status: parsed.data.status },
+    });
+    return Response.json(updated);
+  } catch (error) {
+    // P2025 = السجل حُذف أثناء العملية
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      return Response.json({ error: "غير موجود" }, { status: 404 });
+    }
+    return Response.json({ error: "حدث خطأ في الخادم" }, { status: 500 });
+  }
+}
+</file>
+
+<file path="src/app/api/provider-requests/route.ts">
+import { prisma } from "@/lib/prisma";
+import { requireRole, requireSignedIn } from "@/lib/auth";
+import { providerRequestSchema } from "@/lib/validators";
+
+export const dynamic = "force-dynamic";
+
+// GET /api/provider-requests
+// ?scope=mine → طلبي أنا (أي مسجّل)، أو null إن لم أقدّم طلباً
+// بدون scope  → كل الطلبات (admin فقط)، الأحدث أولاً
+export async function GET(request: Request) {
+  try {
+    const scope = new URL(request.url).searchParams.get("scope");
+
+    if (scope === "mine") {
+      const session = await requireSignedIn();
+      if (session instanceof Response) return session;
+
+      const mine = await prisma.providerRequest.findUnique({
+        where: { userId: session.userId },
+        include: { destination: { select: { name: true } } },
+      });
+      return Response.json(mine);
+    }
+
+    const session = await requireRole("admin");
+    if (session instanceof Response) return session;
+
+    const requests = await prisma.providerRequest.findMany({
+      orderBy: { createdAt: "desc" },
+      include: { destination: { select: { name: true } } },
+    });
+    return Response.json(requests);
+  } catch {
+    return Response.json({ error: "حدث خطأ في الخادم" }, { status: 500 });
+  }
+}
+
+// POST /api/provider-requests → طلب الانضمام كابن منطقة (tourist فقط)
+export async function POST(request: Request) {
+  try {
+    const session = await requireRole("tourist");
+    if (session instanceof Response) return session;
+
+    const body = await request.json().catch(() => null);
+    const parsed = providerRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return Response.json({ error: parsed.error.issues[0].message }, { status: 400 });
+    }
+    const data = parsed.data;
+
+    // نتأكد أن المنطقة موجودة
+    const destination = await prisma.destination.findUnique({
+      where: { id: data.destinationId },
+    });
+    if (!destination) {
+      return Response.json({ error: "المنطقة غير موجودة" }, { status: 400 });
+    }
+
+    // طلب واحد لكل مستخدم: إن وُجد طلب معتمد لا نعيده إلى الانتظار
+    const existing = await prisma.providerRequest.findUnique({
+      where: { userId: session.userId },
+    });
+    if (existing?.status === "approved") {
+      return Response.json(
+        { error: "تمت الموافقة على طلبك. سجّل الخروج ثم ادخل من جديد لتفعيل لوحتك" },
+        { status: 400 }
+      );
+    }
+
+    // إعادة التقديم (مثلاً بعد الرفض) تحدّث نفس الطلب وترجعه إلى pending
+    const saved = await prisma.providerRequest.upsert({
+      where: { userId: session.userId },
+      create: { ...data, note: data.note || null, userId: session.userId },
+      update: { ...data, note: data.note || null, status: "pending" },
+    });
+    return Response.json(saved, { status: 201 });
+  } catch {
+    return Response.json({ error: "حدث خطأ في الخادم" }, { status: 500 });
+  }
+}
+</file>
+
+<file path="src/app/api/services/[id]/route.ts">
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { servicePatchSchema } from "@/lib/validators";
+
+// PATCH /api/services/[id]
+// provider: يغيّر isAvailable لخدمته فقط
+// admin: يغيّر isAvailable و isVerified لأي خدمة
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await requireRole("provider", "admin");
+    if (session instanceof Response) return session;
+
+    const { id } = await params;
+
+    const body = await request.json().catch(() => null);
+    const parsed = servicePatchSchema.safeParse(body);
+    if (!parsed.success) {
+      return Response.json({ error: parsed.error.issues[0].message }, { status: 400 });
+    }
+    const { isAvailable, isVerified } = parsed.data;
+
+    // التوثيق للـ admin فقط
+    if (isVerified !== undefined && session.role !== "admin") {
+      return Response.json({ error: "التوثيق من صلاحيات إدارة المنصة فقط" }, { status: 403 });
+    }
+
+    const service = await prisma.localService.findUnique({ where: { id } });
+    if (!service) {
+      return Response.json({ error: "غير موجود" }, { status: 404 });
+    }
+
+    // الـ provider يعدّل خدمته فقط
+    if (session.role === "provider" && service.ownerId !== session.userId) {
+      return Response.json({ error: "ليس لديك صلاحية لهذه العملية" }, { status: 403 });
+    }
+
+    const updated = await prisma.localService.update({
+      where: { id },
+      data: {
+        ...(isAvailable !== undefined && { isAvailable }),
+        ...(isVerified !== undefined && { isVerified }),
+      },
+    });
+    return Response.json(updated);
+  } catch (error) {
+    // P2025 = السجل حُذف أثناء العملية
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      return Response.json({ error: "غير موجود" }, { status: 404 });
+    }
+    return Response.json({ error: "حدث خطأ في الخادم" }, { status: 500 });
+  }
+}
+</file>
+
+<file path="src/app/api/services/route.ts">
+import { currentUser } from "@clerk/nextjs/server";
+import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
+import { serviceSchema } from "@/lib/validators";
+
+export const dynamic = "force-dynamic";
+
+// GET /api/services → provider يرى خدماته فقط، و admin يرى الكل
+export async function GET() {
+  try {
+    const session = await requireRole("provider", "admin");
+    if (session instanceof Response) return session;
+
+    const services = await prisma.localService.findMany({
+      where: session.role === "admin" ? undefined : { ownerId: session.userId },
+      orderBy: { providerName: "asc" },
+      include: { destination: { select: { id: true, name: true } } },
+    });
+    return Response.json(services);
+  } catch {
+    return Response.json({ error: "حدث خطأ في الخادم" }, { status: 500 });
+  }
+}
+
+// POST /api/services → خدمة جديدة (provider فقط): غير موثّقة ومتاحة
+export async function POST(request: Request) {
+  try {
+    const session = await requireRole("provider");
+    if (session instanceof Response) return session;
+
+    const body = await request.json().catch(() => null);
+    const parsed = serviceSchema.safeParse(body);
+    if (!parsed.success) {
+      // في Zod 4 نأخذ أول رسالة من issues (بدون flatten)
+      return Response.json({ error: parsed.error.issues[0].message }, { status: 400 });
+    }
+
+    // نتأكد أن المنطقة موجودة
+    const destination = await prisma.destination.findUnique({
+      where: { id: parsed.data.destinationId },
+    });
+    if (!destination) {
+      return Response.json({ error: "المنطقة غير موجودة" }, { status: 400 });
+    }
+
+    // اسم المزود يحدده الخادم: من طلب الانضمام المعتمد، وإلا من حساب Clerk
+    const approved = await prisma.providerRequest.findFirst({
+      where: { userId: session.userId, status: "approved" },
+    });
+    let providerName = approved?.fullName;
+    if (!providerName) {
+      const user = await currentUser();
+      providerName = user?.fullName || user?.username || "";
+    }
+    if (!providerName) {
+      return Response.json({ error: "تعذّر تحديد اسمك، أضف اسمك في حسابك أولاً" }, { status: 400 });
+    }
+
+    const service = await prisma.localService.create({
+      data: {
+        ...parsed.data,
+        providerName,
+        ownerId: session.userId,
+        isVerified: false,
+        isAvailable: true,
+      },
+    });
+    return Response.json(service, { status: 201 });
+  } catch {
+    return Response.json({ error: "حدث خطأ في الخادم" }, { status: 500 });
+  }
+}
+</file>
+
+<file path="src/app/become-provider/page.tsx">
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useUser } from "@clerk/nextjs";
+import { getJSON, sendJSON } from "@/lib/api";
+import { SERVICE_TYPES, providerRequestSchema } from "@/lib/validators";
+import { useRole } from "@/lib/useRole";
+import type { Destination, ProviderRequest } from "@/lib/types";
+import { errorBox, fieldClass, labelClass, primaryBtn, secondaryBtn } from "@/lib/ui";
+import { qk } from "@/lib/queryKeys";
+
+type Field = "fullName" | "phone" | "destinationId" | "serviceType" | "note";
+
+// صفحة "انضم كابن منطقة": السائح يقدّم طلباً، والـ admin يراجعه
+export default function BecomeProvider() {
+  const queryClient = useQueryClient();
+  const { isLoaded, isSignedIn, role } = useRole();
+  const { user } = useUser();
+
+  // طلبي الحالي (null إن لم أقدّم طلباً)
+  const requestQuery = useQuery({
+    queryKey: qk.providerRequest,
+    queryFn: () => getJSON<ProviderRequest | null>("/api/provider-requests?scope=mine"),
+    enabled: isLoaded && isSignedIn,
+  });
+  const destinationsQuery = useQuery({
+    queryKey: qk.destinations,
+    queryFn: () => getJSON<Destination[]>("/api/destinations"),
+  });
+
+  const request = requestQuery.data ?? null;
+  const destinations = destinationsQuery.data ?? [];
+
+  // قيم النموذج: ما كتبه المستخدم، وإلا بيانات طلبه السابق، وإلا اسمه من حسابه
+  const [edits, setEdits] = useState<Partial<Record<Field, string>>>({});
+  const [error, setError] = useState("");
+
+  const values: Record<Field, string> = {
+    fullName: edits.fullName ?? request?.fullName ?? user?.fullName ?? "",
+    phone: edits.phone ?? request?.phone ?? "",
+    destinationId: edits.destinationId ?? request?.destinationId ?? "",
+    serviceType: edits.serviceType ?? request?.serviceType ?? SERVICE_TYPES[0],
+    note: edits.note ?? request?.note ?? "",
+  };
+
+  const mutation = useMutation({
+    mutationFn: (data: unknown) => sendJSON("/api/provider-requests", "POST", data),
+    onSuccess: () => {
+      setEdits({});
+      queryClient.invalidateQueries({ queryKey: qk.providerRequest });
+    },
+    onError: (e: Error) => setError(e.message),
+  });
+
+  function update(field: Field, value: string) {
+    setEdits((prev) => ({ ...prev, [field]: value }));
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    // نتحقق قبل الإرسال ونعرض أول رسالة خطأ
+    const parsed = providerRequestSchema.safeParse({ ...values, note: values.note || undefined });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0].message);
+      return;
+    }
+    mutation.mutate(parsed.data);
+  }
+
+  const title = (
+    <header>
+      <h1 className="font-display text-3xl font-bold text-nile sm:text-4xl">انضم كابن منطقة</h1>
+      <p className="mt-2 max-w-prose text-ink">
+        قدّم خدماتك للسياح: إرشاد أو ضيافة أو أكل شعبي أو مواصلات. تراجع إدارة المنصة طلبك قبل التفعيل.
+      </p>
+    </header>
+  );
+
+  if (!isLoaded || requestQuery.isLoading) {
+    return <main className="mx-auto max-w-4xl px-4 py-8 text-muted">جاري التحميل...</main>;
+  }
+
+  if (requestQuery.isError) {
+    return (
+      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:py-12">
+        {title}
+        <div role="alert" className={`${errorBox} flex flex-wrap items-center justify-between gap-3`}>
+          <p>تعذّر تحميل حالة طلبك. {requestQuery.error.message}</p>
+          <button type="button" onClick={() => requestQuery.refetch()} className={secondaryBtn}>
+            إعادة المحاولة
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  // طلب معتمد: الدور تغيّر في Clerk لكن الـ token القديم يحتاج تجديداً
+  if (request?.status === "approved") {
+    return (
+      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:py-12">
+        {title}
+        <div role="status" className="space-y-3 rounded-md bg-[#DDEFE3] px-4 py-4 text-[#165A30]">
+          <p className="font-semibold">تمت الموافقة على طلبك.</p>
+          <p>سجّل الخروج ثم ادخل من جديد لتفعيل لوحتك، ثم افتحها من الرابط التالي.</p>
+          <Link href="/dashboard" className={primaryBtn}>
+            الذهاب إلى لوحتي
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  // طلب قيد المراجعة
+  if (request?.status === "pending") {
+    return (
+      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:py-12">
+        {title}
+        <div role="status" className="rounded-md border border-line bg-white px-4 py-4 text-ink">
+          <p className="font-semibold">طلبك قيد المراجعة.</p>
+          <p className="mt-1 text-sm text-muted">
+            طلبك في {request.destination?.name} بخدمة «{request.serviceType}». سنفعّل دورك عند الموافقة.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  // من ليس سائحاً (admin مثلاً) لا يحتاج للانضمام
+  if (role !== "tourist") {
+    return (
+      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:py-12">
+        {title}
+        <p className="text-ink">حسابك لا يحتاج لتقديم طلب انضمام.</p>
+      </main>
+    );
+  }
+
+  // لا طلب، أو طلب مرفوض (يمكن إعادة التقديم)
+  return (
+    <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:py-12">
+      {title}
+
+      {request?.status === "rejected" && (
+        <div role="alert" className={errorBox}>
+          لم يُقبل طلبك السابق. يمكنك تعديل بياناتك وإعادة التقديم.
+        </div>
+      )}
+
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="max-w-xl space-y-4 rounded-md border border-line bg-white p-4 sm:p-5"
+      >
+        <div>
+          <label htmlFor="r-name" className={labelClass}>
+            الاسم الكامل
+          </label>
+          <input
+            id="r-name"
+            value={values.fullName}
+            onChange={(e) => update("fullName", e.target.value)}
+            className={fieldClass}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="r-phone" className={labelClass}>
+            رقم واتساب
+          </label>
+          <input
+            id="r-phone"
+            type="tel"
+            dir="ltr"
+            value={values.phone}
+            onChange={(e) => update("phone", e.target.value)}
+            className={`${fieldClass} text-right`}
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="r-dest" className={labelClass}>
+              المنطقة
+            </label>
+            <select
+              id="r-dest"
+              value={values.destinationId}
+              onChange={(e) => update("destinationId", e.target.value)}
+              className={fieldClass}
+            >
+              <option value="">اختر المنطقة</option>
+              {destinations.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="r-type" className={labelClass}>
+              نوع الخدمة
+            </label>
+            <select
+              id="r-type"
+              value={values.serviceType}
+              onChange={(e) => update("serviceType", e.target.value)}
+              className={fieldClass}
+            >
+              {SERVICE_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="r-note" className={labelClass}>
+            ملاحظة (اختياري)
+          </label>
+          <textarea
+            id="r-note"
+            rows={3}
+            value={values.note}
+            onChange={(e) => update("note", e.target.value)}
+            className={fieldClass}
+          />
+        </div>
+
+        {error && (
+          <p role="alert" className="text-sm font-medium text-[#8F1D1D]">
+            {error}
+          </p>
+        )}
+
+        <button type="submit" disabled={mutation.isPending} className={primaryBtn}>
+          {mutation.isPending ? "جاري الإرسال..." : "أرسل الطلب"}
+        </button>
+      </form>
+    </main>
+  );
+}
+</file>
+
+<file path="src/app/dashboard/page.tsx">
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useUser } from "@clerk/nextjs";
+import { getJSON, sendJSON } from "@/lib/api";
+import type { Booking, Destination, LocalService } from "@/lib/types";
+import RequireRole from "@/components/RequireRole";
+import {
+  BOOKING_STATUS_COLOR,
+  BOOKING_STATUS_LABEL,
+  formatDate,
+  formatPrice,
+  whatsappLink,
+} from "@/lib/utils";
+import { errorBox, secondaryBtn, primaryBtn } from "@/lib/ui";
+import AddServiceForm from "@/components/AddServiceForm";
+import { qk } from "@/lib/queryKeys";
+
+// لوحة ابن المنطقة: الخادم يرجع خدماته وحجوزاته الواردة فقط (حسب حسابه)
+function DashboardContent() {
+  const queryClient = useQueryClient();
+  const { user } = useUser();
+
+  // خدماتي (الخادم يفلتر حسب المستخدم)
+  const servicesQuery = useQuery({
+    queryKey: qk.services,
+    queryFn: () => getJSON<LocalService[]>("/api/services"),
+  });
+  const destinationsQuery = useQuery({
+    queryKey: qk.destinations,
+    queryFn: () => getJSON<Destination[]>("/api/destinations"),
+  });
+  // الطلبات الواردة لخدماتي
+  const bookingsQuery = useQuery({
+    queryKey: qk.bookings.incoming,
+    queryFn: () => getJSON<Booking[]>("/api/bookings?scope=incoming"),
+  });
+
+  const myServices = servicesQuery.data ?? [];
+  const destinations = destinationsQuery.data ?? [];
+  const bookings = bookingsQuery.data ?? [];
+
+  // ----- تبديل توفّر الخدمة -----
+  const toggleMutation = useMutation({
+    mutationFn: (v: { id: string; isAvailable: boolean }) =>
+      sendJSON(`/api/services/${v.id}`, "PATCH", { isAvailable: v.isAvailable }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: qk.services });
+      // عدد الخدمات المتاحة يظهر في الرئيسية وصفحة المنطقة
+      queryClient.invalidateQueries({ queryKey: qk.destinations });
+      queryClient.invalidateQueries({ queryKey: qk.destinationAll });
+    },
+  });
+
+  // ----- قبول أو رفض الطلب -----
+  const statusMutation = useMutation({
+    mutationFn: (v: { id: string; status: "accepted" | "rejected" }) =>
+      sendJSON(`/api/bookings/${v.id}`, "PATCH", { status: v.status }),
+    onSuccess: () => {
+      // يغطي كل نطاقات الحجوزات (الواردة، حجوزاتي، الإدارة)
+      queryClient.invalidateQueries({ queryKey: qk.bookings.all });
+    },
+  });
+
+  const sectionTitle = "font-display text-2xl font-bold text-nile";
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-10 px-4 py-8 sm:py-12">
+      <header>
+        <h1 className="font-display text-3xl font-bold text-nile sm:text-4xl">
+          لوحة ابن المنطقة{user?.firstName ? `، ${user.firstName}` : ""}
+        </h1>
+        <p className="mt-2 max-w-prose text-ink">
+          أدِر خدماتك، وردّ على طلبات الحجز القادمة من السياح.
+        </p>
+      </header>
+
+      {servicesQuery.isLoading && <p className="text-muted">جاري التحميل...</p>}
+      {servicesQuery.isError && (
+        <div role="alert" className={`${errorBox} flex flex-wrap items-center justify-between gap-3`}>
+          <p>تعذّر تحميل الخدمات. {servicesQuery.error.message}</p>
+          <button type="button" onClick={() => servicesQuery.refetch()} className={secondaryBtn}>
+            إعادة المحاولة
+          </button>
+        </div>
+      )}
+
+      {/* خدماتي */}
+      <section aria-labelledby="my-services">
+        <h2 id="my-services" className={sectionTitle}>
+          خدماتي
+        </h2>
+
+        {!servicesQuery.isLoading && myServices.length === 0 ? (
+          <p className="mt-3 text-ink">
+            لا توجد خدمات لديك بعد. أضف خدمتك الأولى من النموذج أدناه.
+          </p>
+        ) : (
+          <div className="mt-3 border-t border-line">
+            {myServices.map((s) => (
+              <div
+                key={s.id}
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4"
+              >
+                <div>
+                  <p className="font-semibold text-ink">{s.serviceType}</p>
+                  <p className="text-sm text-muted">{s.destination?.name}</p>
+                  <p className="text-sm text-ink">{formatPrice(s.price)}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* حالة التوثيق: يغيّرها الـ admin فقط */}
+                  <span
+                    className={`rounded px-2 py-0.5 text-xs font-semibold ${
+                      s.isVerified ? "bg-[#F6E7BF] text-[#5C4100]" : "bg-[#E6ECEA] text-muted"
+                    }`}
+                  >
+                    {s.isVerified ? "موثّقة ✓" : "بانتظار التوثيق"}
+                  </span>
+                  <span
+                    className={`rounded px-2 py-0.5 text-xs font-semibold ${
+                      s.isAvailable ? "bg-[#DDEFE3] text-[#165A30]" : "bg-[#E6ECEA] text-muted"
+                    }`}
+                  >
+                    {s.isAvailable ? "متاحة" : "غير متاحة"}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={toggleMutation.isPending && toggleMutation.variables?.id === s.id}
+                    onClick={() => toggleMutation.mutate({ id: s.id, isAvailable: !s.isAvailable })}
+                    className={secondaryBtn}
+                  >
+                    {s.isAvailable ? "أوقف الخدمة" : "فعّل الخدمة"}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {toggleMutation.isError && (
+          <p role="alert" className="mt-3 text-sm font-medium text-[#8F1D1D]">
+            لم يتغير توفّر الخدمة. {toggleMutation.error.message}
+          </p>
+        )}
+      </section>
+
+      {/* إضافة خدمة */}
+      <section aria-labelledby="add-service">
+        <h2 id="add-service" className={`${sectionTitle} mb-3`}>
+          أضف خدمة جديدة
+        </h2>
+        <AddServiceForm destinations={destinations} />
+      </section>
+
+      {/* الطلبات الواردة */}
+      <section aria-labelledby="incoming">
+        <h2 id="incoming" className={sectionTitle}>
+          الطلبات الواردة
+        </h2>
+
+        {bookingsQuery.isLoading && <p className="mt-3 text-muted">جاري التحميل...</p>}
+        {bookingsQuery.isError && (
+          <p role="alert" className="mt-3 text-sm font-medium text-[#8F1D1D]">
+            تعذّر تحميل الطلبات. {bookingsQuery.error.message}
+          </p>
+        )}
+        {!bookingsQuery.isLoading && !bookingsQuery.isError && bookings.length === 0 && (
+          <p className="mt-3 text-ink">
+            لا توجد طلبات حتى الآن. عندما يحجز سائح إحدى خدماتك سيظهر طلبه هنا.
+          </p>
+        )}
+
+        <div className="mt-3 border-t border-line">
+          {bookings.map((b) => {
+            const pendingHere = statusMutation.isPending && statusMutation.variables?.id === b.id;
+            return (
+              <article key={b.id} className="border-b border-line py-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-lg font-semibold text-ink">{b.touristName}</h3>
+                  <span
+                    className={`rounded px-2 py-0.5 text-xs font-semibold ${BOOKING_STATUS_COLOR[b.status]}`}
+                  >
+                    {BOOKING_STATUS_LABEL[b.status]}
+                  </span>
+                </div>
+
+                <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                  <div className="flex gap-2">
+                    <dt className="text-muted">الخدمة:</dt>
+                    <dd className="text-ink">
+                      {b.service?.serviceType} في {b.service?.destination.name}
+                    </dd>
+                  </div>
+                  <div className="flex gap-2">
+                    <dt className="text-muted">الهاتف:</dt>
+                    <dd dir="ltr" className="text-ink">
+                      {b.touristPhone}
+                    </dd>
+                  </div>
+                  <div className="flex gap-2">
+                    <dt className="text-muted">تاريخ الزيارة:</dt>
+                    <dd className="text-ink">{formatDate(b.visitDate)}</dd>
+                  </div>
+                  <div className="flex gap-2">
+                    <dt className="text-muted">عدد الأفراد:</dt>
+                    <dd className="text-ink">{b.guestsCount}</dd>
+                  </div>
+                  {b.notes && (
+                    <div className="flex gap-2 sm:col-span-2">
+                      <dt className="text-muted">ملاحظات:</dt>
+                      <dd className="text-ink">{b.notes}</dd>
+                    </div>
+                  )}
+                </dl>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {b.status === "pending" && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={pendingHere}
+                        onClick={() => statusMutation.mutate({ id: b.id, status: "accepted" })}
+                        className={primaryBtn}
+                      >
+                        اقبل الطلب
+                      </button>
+                      <button
+                        type="button"
+                        disabled={pendingHere}
+                        onClick={() => statusMutation.mutate({ id: b.id, status: "rejected" })}
+                        className={`${secondaryBtn} text-[#8F1D1D]`}
+                      >
+                        ارفض الطلب
+                      </button>
+                    </>
+                  )}
+                  <a
+                    href={whatsappLink(
+                      b.touristPhone,
+                      `مرحباً ${b.touristName}، بخصوص طلب حجزك بتاريخ ${formatDate(b.visitDate)}.`
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={secondaryBtn}
+                  >
+                    تواصل عبر واتساب
+                  </a>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {statusMutation.isError && (
+          <p role="alert" className="mt-3 text-sm font-medium text-[#8F1D1D]">
+            لم تتغير حالة الطلب. {statusMutation.error.message}
+          </p>
+        )}
+      </section>
+    </main>
+  );
+}
+
+
+export default function Dashboard() {
+  return (
+    <RequireRole roles={["provider", "admin"]}>
+      <DashboardContent />
+    </RequireRole>
+  );
+}
+</file>
+
+<file path="src/app/destinations/[id]/page.tsx">
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { SERVICE_TYPES } from "@/lib/validators";
+import type {  LocalService } from "@/lib/types";
+import { errorBox, secondaryBtn } from "@/lib/ui";
+import ReadinessCard from "@/components/ReadinessCard";
+import ServiceCard from "@/components/ServiceCard";
+import BookingDialog from "@/components/BookingDialog";
+import { useDestination } from "@/features/destinations/hooks";
+import ParallaxImage from "@/components/motion/ParallaxImage";
+
+export default function DestinationPage() {
+  // الصفحة Client فنأخذ id من useParams
+  const { id } = useParams<{ id: string }>();
+
+  const { data, isLoading, error, refetch } = useDestination(id);
+  const [typeFilter, setTypeFilter] = useState<string>("الكل");
+  const [selected, setSelected] = useState<LocalService | null>(null);
+
+  const backLink = (
+    <Link href="/" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-action hover:underline">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M9 5l7 7-7 7" />
+      </svg>
+      كل المناطق
+    </Link>
+  );
+
+  if (isLoading) {
+    return <main className="mx-auto max-w-4xl px-4 py-8 text-muted">جاري التحميل...</main>;
+  }
+
+  if (error || !data) {
+    // الـ API يرجع "غير موجود" مع 404
+    const notFound = error?.message === "غير موجود";
+    return (
+      <main className="mx-auto max-w-4xl space-y-4 px-4 py-8">
+        {backLink}
+        <div role="alert" className={errorBox}>
+          {notFound
+            ? "هذه المنطقة غير موجودة. ربما الرابط غير صحيح، ارجع لقائمة المناطق واختر منها."
+            : "تعذّر تحميل المنطقة. تأكد من اتصالك بالإنترنت ثم أعد المحاولة."}
+        </div>
+        {!notFound && (
+          <button type="button" onClick={() => refetch()} className={secondaryBtn}>
+            إعادة المحاولة
+          </button>
+        )}
+      </main>
+    );
+  }
+
+  // فلترة الخدمات حسب النوع في المتصفح
+  const services = data.services ?? [];
+  const visible =
+    typeFilter === "الكل" ? services : services.filter((s) => s.serviceType === typeFilter);
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-8 px-4 py-6 sm:py-8">
+      {backLink}
+
+      {/* رأس الصفحة: الصورة والاسم والوصف */}
+       <section className="space-y-4">
+        <ParallaxImage
+          src={data.imageUrl}
+          alt={data.name}
+          className="h-56 rounded-md bg-nile sm:h-80"
+        >
+          {/* تدرّج داكن يجعل العنوان مقروءاً فوق الصورة */}
+          <div className="absolute inset-0 bg-linear-to-t from-nile via-nile/40 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-7">
+            <p className="text-sm text-[#9FC1BC]">ولاية {data.state}</p>
+            <h1 className="font-display text-3xl font-bold sm:text-5xl">{data.name}</h1>
+          </div>
+        </ParallaxImage>
+        <p className="max-w-prose leading-relaxed text-ink">{data.description}</p>
+      </section>
+
+      <ReadinessCard destination={data} />
+
+      {/* خدمات أبناء المنطقة */}
+      <section aria-labelledby="services-title">
+        <h2 id="services-title" className="font-display text-2xl font-bold text-nile">
+          أبناء المنطقة المعتمدون
+        </h2>
+
+        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="نوع الخدمة">
+          {["الكل", ...SERVICE_TYPES].map((type) => (
+            <button
+              key={type}
+              type="button"
+              aria-pressed={typeFilter === type}
+              onClick={() => setTypeFilter(type)}
+              className={`min-h-11 rounded-md border px-4 text-sm font-medium ${
+                typeFilter === type
+                  ? "border-nile bg-nile text-white"
+                  : "border-line bg-white text-ink hover:bg-page"
+              }`}
+            >
+              {type}
+            </button>
+          ))}
+        </div>
+
+        {visible.length === 0 ? (
+          <p className="mt-6 text-ink">
+            لا توجد خدمات من هذا النوع في هذه المنطقة. جرّب نوعاً آخر أو اختر «الكل».
+          </p>
+        ) : (
+          <div className="mt-2 border-t border-line">
+            {visible.map((s) => (
+              <ServiceCard key={s.id} service={s} onBook={setSelected} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <BookingDialog service={selected} onClose={() => setSelected(null)} />
+    </main>
+  );
+}
+</file>
+
+<file path="src/app/my-bookings/page.tsx">
+"use client";
+
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { getJSON } from "@/lib/api";
+import { useRole } from "@/lib/useRole";
+import type { Booking } from "@/lib/types";
+import { BOOKING_STATUS_COLOR, BOOKING_STATUS_LABEL, formatDate, whatsappLink } from "@/lib/utils";
+import { errorBox, secondaryBtn } from "@/lib/ui";
+import { qk } from "@/lib/queryKeys";
+
+// حجوزاتي: السائح يتابع طلباته وحالتها
+export default function MyBookings() {
+  const { isLoaded, isSignedIn } = useRole();
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: qk.bookings.mine,
+    queryFn: () => getJSON<Booking[]>("/api/bookings?scope=mine"),
+    enabled: isLoaded && isSignedIn,
+  });
+  const bookings = data ?? [];
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:py-12">
+      <header>
+        <h1 className="font-display text-3xl font-bold text-nile sm:text-4xl">حجوزاتي</h1>
+        <p className="mt-2 max-w-prose text-ink">
+          تابع حالة طلباتك. يظهر زر التواصل مع صاحب الخدمة بعد قبول الطلب.
+        </p>
+      </header>
+
+      {(!isLoaded || isLoading) && <p className="text-muted">جاري التحميل...</p>}
+
+      {isError && (
+        <div role="alert" className={`${errorBox} flex flex-wrap items-center justify-between gap-3`}>
+          <p>تعذّر تحميل حجوزاتك. {error.message}</p>
+          <button type="button" onClick={() => refetch()} className={secondaryBtn}>
+            إعادة المحاولة
+          </button>
+        </div>
+      )}
+
+      {isLoaded && !isLoading && !isError && bookings.length === 0 && (
+        <div className="space-y-3">
+          <p className="text-ink">لم تحجز أي خدمة بعد.</p>
+          <Link href="/" className={secondaryBtn}>
+            استكشف المناطق
+          </Link>
+        </div>
+      )}
+
+      <div className="border-t border-line">
+        {bookings.map((b) => (
+          <article key={b.id} className="border-b border-line py-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold text-ink">
+                {b.service?.serviceType} في {b.service?.destination.name}
+              </h2>
+              <span
+                className={`rounded px-2 py-0.5 text-xs font-semibold ${BOOKING_STATUS_COLOR[b.status]}`}
+              >
+                {BOOKING_STATUS_LABEL[b.status]}
+              </span>
+            </div>
+
+            <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+              <div className="flex gap-2">
+                <dt className="text-muted">صاحب الخدمة:</dt>
+                <dd className="text-ink">{b.service?.providerName}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="text-muted">تاريخ الزيارة:</dt>
+                <dd className="text-ink">{formatDate(b.visitDate)}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="text-muted">عدد الأفراد:</dt>
+                <dd className="text-ink">{b.guestsCount}</dd>
+              </div>
+              {b.notes && (
+                <div className="flex gap-2 sm:col-span-2">
+                  <dt className="text-muted">ملاحظاتك:</dt>
+                  <dd className="text-ink">{b.notes}</dd>
+                </div>
+              )}
+            </dl>
+
+            {b.status === "pending" && (
+              <p className="mt-3 text-sm text-muted">بانتظار رد صاحب الخدمة.</p>
+            )}
+            {b.status === "rejected" && (
+              <p className="mt-3 text-sm text-muted">
+                اعتذر صاحب الخدمة عن هذا الطلب. يمكنك اختيار خدمة أخرى.
+              </p>
+            )}
+
+            {/* الرقم يرجع من الخادم بعد القبول فقط */}
+            {b.status === "accepted" && b.service?.phone && (
+              <div className="mt-4">
+                <a
+                  href={whatsappLink(
+                    b.service.phone,
+                    `مرحباً ${b.service.providerName}، بخصوص حجزي بتاريخ ${formatDate(b.visitDate)}.`
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={secondaryBtn}
+                >
+                  تواصل مع صاحب الخدمة عبر واتساب
+                </a>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+    </main>
+  );
+}
+</file>
+
+<file path="src/app/template.tsx">
+"use client";
+import type { ReactNode } from "react";
+import RouteTransition from "@/components/motion/RouteTransition";
+
+// يُعاد تركيبه عند كل تنقل، فتعمل الستارة في كل صفحة
+export default function Template({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <RouteTransition />
+      {children}
+    </>
+  );
+}
+</file>
+
+<file path="src/components/motion/IntroSplash.tsx">
+"use client";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { gsap, useGSAP, prefersReducedMotion } from "@/lib/animations/gsap";
+
+const KEY = "sudan-intro-seen";
+
+// نستمع لتغيّر التخزين (على الخادم لا يوجد sessionStorage فنرجع false)
+function subscribe(callback: () => void) {
+  window.addEventListener("storage", callback);
+  return () => window.removeEventListener("storage", callback);
+}
+
+// true = لم تُعرض الشاشة في هذه الجلسة بعد
+function getSnapshot() {
+  return sessionStorage.getItem(KEY) === null;
+}
+
+// على الخادم لا نعرض الافتتاح لتفادي اختلاف الـ hydration
+function getServerSnapshot() {
+  return false;
+}
+
+// شاشة افتتاح تظهر مرة واحدة في الجلسة: خط الرحلة يُرسم، والطائرة تتحرك، ثم تنزاح الشاشة
+export default function IntroSplash() {
+  const shouldShow = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  // يُضبط عند الانتهاء أو التخطي، فيُخفي الشاشة في هذه الجلسة
+  const [dismissed, setDismissed] = useState(false);
+  const show = shouldShow && !dismissed;
+
+  const ref = useRef<HTMLDivElement>(null);
+  const planeRef = useRef<SVGGElement>(null);
+
+  const finish = () => {
+    sessionStorage.setItem(KEY, "1");
+    setDismissed(true);
+  };
+
+  useGSAP(
+    () => {
+      if (!show || !ref.current) return;
+
+      if (prefersReducedMotion()) {
+        finish();
+        return;
+      }
+
+      const tl = gsap.timeline({ onComplete: finish });
+      tl.from("[data-intro-title] span", {
+        y: 30,
+        opacity: 0,
+        duration: 0.6,
+        ease: "power3.out",
+        stagger: 0.07,
+      }).fromTo(
+        "[data-route-draw]",
+        { strokeDashoffset: 600 },
+        { strokeDashoffset: 0, duration: 1.4, ease: "power1.inOut" },
+        "-=0.2"
+      );
+
+      if (planeRef.current) {
+        tl.to(
+          planeRef.current,
+          {
+            motionPath: {
+              path: "#intro-route",
+              align: "#intro-route",
+              alignOrigin: [0.5, 0.5],
+            },
+            duration: 1.4,
+            ease: "power1.inOut",
+          },
+          "<"
+        );
+      }
+
+      tl.to(ref.current, { yPercent: -100, duration: 0.8, ease: "power3.inOut", delay: 0.4 });
+    },
+    { scope: ref, dependencies: [show] }
+  );
+
+  if (!show) return null;
+
+  return (
+    <div
+      ref={ref}
+      role="dialog"
+      aria-label="مرحباً بك في السياحة المجتمعية في السودان"
+      className="fixed inset-0 z-[70] flex flex-col items-center justify-center overflow-hidden bg-nile px-6 text-center text-[#EAF2F0]"
+    >
+      <p className="mb-3 text-sm tracking-widest text-[#9FC1BC]">أهلاً بك في</p>
+      <h2 data-intro-title className="font-display text-4xl font-bold text-white sm:text-6xl">
+        {"السياحة المجتمعية".split(" ").map((w, i) => (
+          <span key={i} className="me-3 inline-block">
+            {w}
+          </span>
+        ))}
+      </h2>
+      <p className="mt-2 font-display text-2xl text-ochre">في السودان</p>
+
+      {/* مسار الرحلة وطائرة تتحرك عليه */}
+      <svg viewBox="0 0 800 200" className="mt-10 w-full max-w-2xl text-ochre" fill="none" aria-hidden="true">
+        <path
+          id="intro-route"
+          data-route-draw
+          d="M 20 160 C 180 20, 320 180, 460 90 S 680 30, 780 110"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeDasharray="600"
+          strokeDashoffset="600"
+          strokeLinecap="round"
+        />
+        <g ref={planeRef}>
+          <circle r="9" fill="#F3F6F4" />
+          <circle r="4" fill="#0A7570" />
+        </g>
+      </svg>
+
+      <button
+        type="button"
+        onClick={finish}
+        className="mt-10 min-h-11 rounded-md border border-[#25595C] px-4 text-sm text-[#9FC1BC] hover:bg-[#15494C]"
+      >
+        تخطَّ
+      </button>
+    </div>
+  );
+}
+</file>
+
+<file path="src/components/motion/JourneyHero.tsx">
+"use client";
+import { useRef } from "react";
+import { gsap, useGSAP, prefersReducedMotion } from "@/lib/animations/gsap";
+
+const TITLE_WORDS = ["اختر", "وجهتك،", "واحجز", "مع", "أهلها"];
+
+// الرأس الرئيسي: كلمات تظهر واحدة بعد الأخرى، وطائرة صغيرة تسير على خط الرحلة
+export default function JourneyHero({ subtitle }: { subtitle: string }) {
+  const ref = useRef<HTMLElement>(null);
+  const planeRef = useRef<SVGGElement>(null);
+
+  useGSAP(
+    () => {
+      if (prefersReducedMotion()) return;
+
+      gsap
+        .timeline()
+        .from("[data-word]", {
+          y: 28,
+          opacity: 0,
+          duration: 0.6,
+          ease: "power3.out",
+          stagger: 0.08,
+        })
+        .from("[data-sub]", { opacity: 0, y: 12, duration: 0.5 }, "-=0.2")
+        .from("[data-route]", { opacity: 0, duration: 0.8 }, 0.2);
+
+      if (planeRef.current) {
+        gsap.to(planeRef.current, {
+          motionPath: {
+            path: "#journey-route",
+            align: "#journey-route",
+            alignOrigin: [0.5, 0.5],
+          },
+          duration: 9,
+          ease: "none",
+          repeat: -1,
+        });
+      }
+    },
+    { scope: ref }
+  );
+
+  return (
+    <section ref={ref} className="mb-8 sm:mb-10">
+      <h1 className="font-display text-3xl font-bold leading-tight text-nile sm:text-4xl">
+        {TITLE_WORDS.map((w, i) => (
+          <span key={i} data-word className="me-2 inline-block">
+            {w}
+          </span>
+        ))}
+      </h1>
+
+      <p data-sub className="mt-3 max-w-prose leading-relaxed text-ink">
+        {subtitle}
+      </p>
+
+      {/* خط الرحلة: منحنى متقطع وطائرة تتحرك عليه */}
+      <svg
+        data-route
+        viewBox="0 0 800 120"
+        aria-hidden="true"
+        className="mt-6 h-20 w-full text-ochre sm:h-24"
+        fill="none"
+      >
+        <path
+          id="journey-route"
+          d="M 20 90 C 160 10, 300 110, 420 50 S 640 20, 780 60"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeDasharray="6 10"
+          strokeLinecap="round"
+        />
+        <g ref={planeRef}>
+          <circle r="7" fill="#0A7570" />
+          <circle r="3" fill="#F3F6F4" />
+        </g>
+      </svg>
+    </section>
+  );
+}
+</file>
+
+<file path="src/components/motion/ParallaxImage.tsx">
+"use client";
+import { useRef, type ReactNode } from "react";
+import { gsap, useGSAP, prefersReducedMotion } from "@/lib/animations/gsap";
+
+type Props = {
+  src: string;
+  alt: string;
+  className?: string;
+  children?: ReactNode; // طبقة تُعرض فوق الصورة
+};
+
+// صورة تتحرك ببطء مع التمرير. تنظيف الـ ScrollTrigger يتم تلقائياً عبر useGSAP
+export default function ParallaxImage({ src, alt, className = "", children }: Props) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  useGSAP(
+    () => {
+      if (prefersReducedMotion() || !imgRef.current || !wrapRef.current) return;
+      gsap.fromTo(
+        imgRef.current,
+        { yPercent: -8 },
+        {
+          yPercent: 8,
+          ease: "none",
+          scrollTrigger: {
+            trigger: wrapRef.current,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: true,
+          },
+        }
+      );
+    },
+    { scope: wrapRef }
+  );
+
+  return (
+    <div ref={wrapRef} className={`relative overflow-hidden ${className}`}>
+      {/* الارتفاع 116% يعطي مساحة للحركة دون ظهور حواف */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        className="h-[116%] w-full object-cover"
+        onError={(e) => {
+          e.currentTarget.style.display = "none";
+        }}
+      />
+      {children}
+    </div>
+  );
+}
+</file>
+
+<file path="src/components/motion/RevealGroup.tsx">
+"use client";
+import { useRef, type ReactNode } from "react";
+import { gsap, useGSAP, prefersReducedMotion } from "@/lib/animations/gsap";
+
+type Props = {
+  children: ReactNode;
+  className?: string;
+  // أي عناصر داخله بـ data-reveal تظهر متتابعة
+  // أعد التشغيل عند تغيّر triggerKey (مثلاً عند وصول البيانات أو الفلترة)
+  triggerKey?: unknown;
+};
+
+export default function RevealGroup({ children, className, triggerKey }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      if (prefersReducedMotion()) return;
+      gsap.from("[data-reveal]", {
+        opacity: 0,
+        y: 24,
+        duration: 0.7,
+        ease: "power3.out",
+        stagger: 0.08,
+        clearProps: "transform", // نُرجع التحويل بعد الانتهاء حتى لا يتعارض مع الـ hover
+      });
+    },
+    { scope: ref, dependencies: [triggerKey] }
+  );
+
+  return (
+    <div ref={ref} className={className}>
+      {children}
+    </div>
+  );
+}
+</file>
+
+<file path="src/components/motion/RouteTransition.tsx">
+"use client";
+import { useRef } from "react";
+import { gsap, useGSAP, prefersReducedMotion } from "@/lib/animations/gsap";
+
+// ستارة خفيفة تنزاح عند كل تنقل: تظهر من الأسفل ثم تختفي وتكشف الصفحة الجديدة
+export default function RouteTransition() {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      if (prefersReducedMotion() || !ref.current) return;
+      gsap
+        .timeline()
+        .fromTo(
+          ref.current,
+          { yPercent: 0 },
+          { yPercent: -100, duration: 0.7, ease: "power3.inOut", delay: 0.05 }
+        )
+        .set(ref.current, { yPercent: 100 });
+    },
+    { scope: ref }
+  );
+
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-[60] bg-nile"
+    >
+      {/* خط الرحلة على الستارة */}
+      <svg viewBox="0 0 800 120" className="absolute bottom-1/3 left-0 w-full text-ochre/60" fill="none">
+        <path
+          d="M 20 90 C 160 10, 300 110, 420 50 S 640 20, 780 60"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeDasharray="6 10"
+          strokeLinecap="round"
+        />
+      </svg>
+    </div>
+  );
+}
+</file>
+
+<file path="src/components/motion/StampBadge.tsx">
+"use client";
+import { useRef } from "react";
+import { gsap, useGSAP, prefersReducedMotion } from "@/lib/animations/gsap";
+
+type Props = { text: string; className?: string };
+
+// ختم سفر يُضرب على البطاقة: يهبط بقوة ثم يستقر مائلاً قليلاً كختم الجواز
+export default function StampBadge({ text, className = "" }: Props) {
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useGSAP(
+    () => {
+      if (prefersReducedMotion() || !ref.current) return;
+      gsap.fromTo(
+        ref.current,
+        { scale: 1.9, rotate: -20, opacity: 0 },
+        {
+          scale: 1,
+          rotate: -6,
+          opacity: 1,
+          duration: 0.5,
+          ease: "back.out(2.2)",
+          delay: 0.4,
+        }
+      );
+    },
+    { scope: ref, dependencies: [text] }
+  );
+
+  return (
+    <span
+      ref={ref}
+      className={`inline-block rounded-md border-2 border-dashed px-3 py-1 font-display text-lg font-bold ${className}`}
+    >
+      {text}
+    </span>
+  );
+}
+</file>
+
+<file path="src/components/AddServiceForm.tsx">
+"use client";
+
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { sendJSON } from "@/lib/api";
+import { SERVICE_TYPES, serviceSchema } from "@/lib/validators";
+import type { Destination } from "@/lib/types";
+import { fieldClass, labelClass, primaryBtn } from "@/lib/ui";
+import { qk } from "@/lib/queryKeys";
+
+type Props = {
+  destinations: Destination[];
+};
+
+const emptyForm = {
+  destinationId: "",
+  serviceType: SERVICE_TYPES[0] as string,
+  description: "",
+  price: "",
+  phone: "",
+};
+
+// نموذج إضافة خدمة جديدة (اسم المزود يحدده الخادم من حساب المستخدم)
+export default function AddServiceForm({ destinations }: Props) {
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState(emptyForm);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+
+  const mutation = useMutation({
+    mutationFn: (data: unknown) => sendJSON("/api/services", "POST", data),
+    onSuccess: () => {
+      // نحدّث قوائم الخدمات والمناطق ثم نفرّغ النموذج
+      queryClient.invalidateQueries({ queryKey: qk.services });
+      queryClient.invalidateQueries({ queryKey: qk.destinations });
+      queryClient.invalidateQueries({ queryKey: qk.destinationAll });
+      setForm(emptyForm);
+      setSuccess(true);
+    },
+    onError: (e: Error) => setError(e.message),
+  });
+
+  function update(field: keyof typeof emptyForm, value: string) {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setSuccess(false);
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setSuccess(false);
+
+    // نتحقق قبل الإرسال ونعرض أول رسالة خطأ
+    const parsed = serviceSchema.safeParse(form);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0].message);
+      return;
+    }
+    mutation.mutate(parsed.data);
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-4 rounded-md border border-line bg-white p-4 sm:p-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="s-dest" className={labelClass}>
+            المنطقة
+          </label>
+          <select
+            id="s-dest"
+            value={form.destinationId}
+            onChange={(e) => update("destinationId", e.target.value)}
+            className={fieldClass}
+          >
+            <option value="">اختر المنطقة</option>
+            {destinations.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="s-type" className={labelClass}>
+            نوع الخدمة
+          </label>
+          <select
+            id="s-type"
+            value={form.serviceType}
+            onChange={(e) => update("serviceType", e.target.value)}
+            className={fieldClass}
+          >
+            {SERVICE_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="s-desc" className={labelClass}>
+          وصف الخدمة
+        </label>
+        <textarea
+          id="s-desc"
+          rows={3}
+          value={form.description}
+          onChange={(e) => update("description", e.target.value)}
+          className={fieldClass}
+        />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="s-price" className={labelClass}>
+            السعر بالجنيه السوداني
+          </label>
+          <input
+            id="s-price"
+            type="number"
+            min={1}
+            value={form.price}
+            onChange={(e) => update("price", e.target.value)}
+            className={fieldClass}
+          />
+        </div>
+        <div>
+          <label htmlFor="s-phone" className={labelClass}>
+            رقم واتساب
+          </label>
+          <input
+            id="s-phone"
+            type="tel"
+            dir="ltr"
+            value={form.phone}
+            onChange={(e) => update("phone", e.target.value)}
+            className={`${fieldClass} text-right`}
+          />
+        </div>
+      </div>
+
+      {error && (
+        <p role="alert" className="text-sm font-medium text-[#8F1D1D]">
+          {error}
+        </p>
+      )}
+      {success && (
+        <p role="status" className="text-sm font-medium text-[#165A30]">
+          تمت إضافة الخدمة وظهرت في قائمة خدماتك.
+        </p>
+      )}
+
+      <button type="submit" disabled={mutation.isPending} className={primaryBtn}>
+        {mutation.isPending ? "جاري الإضافة..." : "أضف الخدمة"}
+      </button>
+
+      <p className="text-sm text-muted">
+        الخدمة الجديدة تظهر بدون شارة التوثيق حتى يراجعها فريق المنصة.
+      </p>
+    </form>
+  );
+}
+</file>
+
+<file path="src/components/BookingDialog.tsx">
+"use client";
+
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { SignInButton, useUser } from "@clerk/nextjs";
+import { sendJSON } from "@/lib/api";
+import { bookingSchema } from "@/lib/validators";
+import { useRole } from "@/lib/useRole";
+import type { LocalService } from "@/lib/types";
+import { formatPrice } from "@/lib/utils";
+import { fieldClass, labelClass, primaryBtn, secondaryBtn } from "@/lib/ui";
+import { qk } from "@/lib/queryKeys";
+
+type Props = {
+  service: LocalService | null;
+  onClose: () => void;
+};
+
+const emptyForm = {
+  touristPhone: "",
+  visitDate: "",
+  guestsCount: "1",
+  notes: "",
+};
+
+// نافذة طلب الحجز (بدون مكتبات). الحجز يتطلب تسجيل الدخول
+export default function BookingDialog({ service, onClose }: Props) {
+  const queryClient = useQueryClient();
+  const { isLoaded, isSignedIn } = useRole();
+  const { user } = useUser();
+
+  const [form, setForm] = useState(emptyForm);
+  // null = لم يعدّل المستخدم الاسم بعد، فنعبّئه تلقائياً من حسابه
+  const [nameInput, setNameInput] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  const touristName = nameInput ?? user?.fullName ?? "";
+
+  const mutation = useMutation({
+    mutationFn: (data: unknown) => sendJSON("/api/bookings", "POST", data),
+    onSuccess: () => {
+      // نحدّث كل قوائم الحجوزات (حجوزاتي، الواردة، الإدارة)
+      queryClient.invalidateQueries({ queryKey: qk.bookings.all });
+    },
+    onError: (e: Error) => setError(e.message),
+  });
+
+  // لا نعرض شيئاً إلا إذا اختار المستخدم خدمة
+  if (!service) return null;
+
+  // نعيد ضبط النموذج عند الإغلاق
+  function handleClose() {
+    setForm(emptyForm);
+    setNameInput(null);
+    setError("");
+    mutation.reset();
+    onClose();
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!service) return;
+    setError("");
+
+    // نتحقق قبل الإرسال ونعرض أول رسالة خطأ
+    const parsed = bookingSchema.safeParse({
+      serviceId: service.id,
+      touristName,
+      ...form,
+      notes: form.notes || undefined,
+    });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0].message);
+      return;
+    }
+    mutation.mutate(parsed.data);
+  }
+
+  function update(field: keyof typeof emptyForm, value: string) {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  }
+
+    // تاريخ اليوم بتوقيت المستخدم المحلي (toISOString يعطي تاريخ UTC وقد يتأخر يوماً قبل 02:00 في الخرطوم)
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  return (
+    // الضغط على الطبقة السوداء أو زر Esc يغلق النافذة
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
+      onClick={handleClose}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") handleClose();
+      }}
+    >
+      {/* نمنع الإغلاق عند الضغط داخل الصندوق */}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="booking-title"
+        className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-xl bg-white p-5 sm:rounded-md"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <h2 id="booking-title" className="font-display text-xl font-bold text-nile">
+            احجز مع {service.providerName}
+          </h2>
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="إغلاق النافذة"
+            className="-mt-2 -ms-2 inline-flex h-11 w-11 items-center justify-center rounded-md text-xl text-muted hover:bg-page"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* ملخص الخدمة */}
+        <div className="mb-4 flex items-center justify-between rounded-md border border-line px-3 py-2 text-sm">
+          <span className="text-muted">{service.serviceType}</span>
+          <span className="font-semibold text-nile">{formatPrice(service.price)}</span>
+        </div>
+
+        {!isLoaded ? (
+          <p className="text-muted">جاري التحميل...</p>
+        ) : !isSignedIn ? (
+          // غير مسجّل: بدل النموذج نطلب الدخول
+          <div className="space-y-4">
+            <p className="text-ink">سجّل الدخول لإرسال طلب الحجز.</p>
+            <SignInButton mode="modal">
+              <button type="button" className={`${primaryBtn} w-full`}>
+                تسجيل الدخول
+              </button>
+            </SignInButton>
+          </div>
+        ) : mutation.isSuccess ? (
+          // رسالة النجاح
+          <div className="space-y-4">
+            <p role="status" className="rounded-md bg-[#DDEFE3] px-4 py-3 text-[#165A30]">
+              تم إرسال طلبك. تابع حالته من صفحة «حجوزاتي»، وسيظهر رقم صاحب الخدمة بعد قبول الطلب.
+            </p>
+            <button type="button" onClick={handleClose} className={`${primaryBtn} w-full`}>
+              إغلاق
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} noValidate className="space-y-3">
+            <div>
+              <label htmlFor="b-name" className={labelClass}>
+                الاسم
+              </label>
+              <input
+                id="b-name"
+                autoFocus
+                value={touristName}
+                onChange={(e) => setNameInput(e.target.value)}
+                className={fieldClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="b-phone" className={labelClass}>
+                رقم الهاتف
+              </label>
+              <input
+                id="b-phone"
+                type="tel"
+                dir="ltr"
+                value={form.touristPhone}
+                onChange={(e) => update("touristPhone", e.target.value)}
+                className={`${fieldClass} text-right`}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="b-date" className={labelClass}>
+                  تاريخ الزيارة
+                </label>
+                <input
+                  id="b-date"
+                  type="date"
+                  min={today}
+                  value={form.visitDate}
+                  onChange={(e) => update("visitDate", e.target.value)}
+                  className={fieldClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="b-guests" className={labelClass}>
+                  عدد الأفراد
+                </label>
+                <input
+                  id="b-guests"
+                  type="number"
+                  min={1}
+                  value={form.guestsCount}
+                  onChange={(e) => update("guestsCount", e.target.value)}
+                  className={fieldClass}
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="b-notes" className={labelClass}>
+                ملاحظات (اختياري)
+              </label>
+              <textarea
+                id="b-notes"
+                rows={3}
+                value={form.notes}
+                onChange={(e) => update("notes", e.target.value)}
+                className={fieldClass}
+              />
+            </div>
+
+            {/* أول رسالة خطأ (من التحقق أو من الـ API) */}
+            {error && (
+              <p role="alert" className="text-sm font-medium text-[#8F1D1D]">
+                {error}
+              </p>
+            )}
+
+            <div className="flex gap-2 pt-1">
+              <button type="submit" disabled={mutation.isPending} className={`${primaryBtn} flex-1`}>
+                {mutation.isPending ? "جاري الإرسال..." : "أرسل طلب الحجز"}
+              </button>
+              <button type="button" onClick={handleClose} className={secondaryBtn}>
+                إلغاء
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+</file>
+
+<file path="src/components/DestinationCard.tsx">
+"use client";
+
+import Link from "next/link";
+import type { Destination } from "@/lib/types";
+import { roadStatusColor } from "@/lib/utils";
+
+// صف منطقة سياحية داخل القائمة (كله رابط لصفحة المنطقة)
+export default function DestinationCard({ destination }: { destination: Destination }) {
+  const available = destination.availableServices ?? 0;
+
+  return (
+    <Link
+      href={`/destinations/${destination.id}`}
+      className="group flex gap-4 border-b border-line px-1 py-5 hover:bg-white"
+    >
+      {/* الصورة: إن فشل تحميلها نخفيها فتبقى الكتلة الملوّنة */}
+      <div className="h-24 w-28 shrink-0 overflow-hidden rounded-md bg-[#C9DCD8] sm:h-28 sm:w-40">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={destination.imageUrl}
+          alt=""
+          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
+          onError={(e) => {
+            e.currentTarget.style.display = "none";
+          }}
+        />
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h3 className="font-display text-xl font-bold text-nile group-hover:underline">
+            {destination.name}
+          </h3>
+          <span className="text-sm text-muted">ولاية {destination.state}</span>
+        </div>
+
+        <p className="mt-1 line-clamp-2 text-sm text-ink">{destination.description}</p>
+
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span
+            className={`rounded px-2 py-0.5 text-xs font-semibold ${roadStatusColor(
+              destination.roadStatus
+            )}`}
+          >
+            الطريق: {destination.roadStatus}
+          </span>
+          <span className="text-sm text-muted">
+            {available === 0 ? "لا توجد خدمات متاحة" : `${available} خدمات متاحة`}
+          </span>
+        </div>
+      </div>
+
+      {/* سهم يشير لليسار (اتجاه التقدم في الواجهة العربية) */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="hidden h-5 w-5 shrink-0 self-center text-muted sm:block"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
+        <path d="M15 5l-7 7 7 7" />
+      </svg>
+    </Link>
+  );
+}
+</file>
+
+<file path="src/components/Footer.tsx">
+"use client";
+import Link from "next/link";
+import { useRef } from "react";
+import { gsap, useGSAP, prefersReducedMotion } from "@/lib/animations/gsap";
+import { useRole } from "@/lib/useRole";
+import { getNavLinks } from "@/lib/nav";
+
+// فوتر بطابع التذكرة: خط رحلة متقطع في الأعلى، روابط حسب الدور، وختم في الأسفل
+export default function Footer() {
+  const { isSignedIn, role } = useRole();
+  const links = getNavLinks(isSignedIn, role);
+  const ref = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      if (prefersReducedMotion() || !ref.current) return;
+      gsap.from("[data-foot]", {
+        y: 20,
+        opacity: 0,
+        duration: 0.6,
+        ease: "power3.out",
+        stagger: 0.1,
+        scrollTrigger: {
+          trigger: ref.current,
+          start: "top 90%",
+          once: true,
+        },
+      });
+    },
+    { scope: ref }
+  );
+
+  return (
+    <footer ref={ref} className="mt-16 bg-nile text-[#EAF2F0]">
+      {/* خط الرحلة في أعلى الفوتر */}
+      <svg
+        viewBox="0 0 1200 40"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="block h-8 w-full text-ochre/70"
+        fill="none"
+      >
+        <path
+          d="M 0 20 C 150 0, 250 40, 400 20 S 650 0, 800 20 S 1050 40, 1200 20"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeDasharray="6 10"
+          strokeLinecap="round"
+        />
+      </svg>
+
+      <div className="mx-auto grid max-w-4xl gap-8 px-4 py-10 sm:grid-cols-3">
+        <div data-foot>
+          <p className="font-display text-xl font-bold text-white">السياحة المجتمعية في السودان</p>
+          <p className="mt-2 text-sm leading-relaxed text-[#9FC1BC]">
+            معلومات موثوقة عن المناطق، وحجوزات مباشرة مع أبناء المنطقة المعتمدين.
+          </p>
+        </div>
+
+        <nav data-foot aria-label="روابط الفوتر">
+          <p className="mb-3 text-sm font-semibold text-white">روابط سريعة</p>
+          <ul className="space-y-2">
+            {links.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="text-sm text-[#9FC1BC] hover:text-white hover:underline">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div data-foot className="flex flex-col justify-between gap-4">
+          <p className="text-sm leading-relaxed text-[#9FC1BC]">
+            أسعار الخدمات يحددها أبناء المنطقة. حالة الطريق تتغير، تأكد منها قبل السفر.
+          </p>
+          <div
+            aria-hidden="true"
+            className="inline-block w-fit rounded-md border-2 border-dashed border-ochre/70 px-3 py-1 text-sm font-bold text-ochre"
+          >
+            رحلة سعيدة
+          </div>
+        </div>
+      </div>
+
+      <p className="border-t border-[#25595C] px-4 py-4 text-center text-xs text-[#9FC1BC]">
+        © {new Date().getFullYear()} السياحة المجتمعية في السودان
+      </p>
+    </footer>
+  );
+}
+</file>
+
+<file path="src/components/Navbar.tsx">
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { SignInButton, UserButton } from "@clerk/nextjs";
+import { useRole } from "@/lib/useRole";
+import { getNavLinks } from "@/lib/nav";
+import { primaryBtn } from "@/lib/ui";
+
+// شريط علوي: الشعار + روابط حسب دور المستخدم + الدخول
+export default function Navbar() {
+  const pathname = usePathname();
+  const { isLoaded, isSignedIn, role } = useRole();
+  const links = getNavLinks(isSignedIn, role);
+
+  // الرئيسية فعّالة أيضاً داخل صفحات المناطق
+  function isActive(href: string) {
+    if (href === "/") return pathname === "/" || pathname.startsWith("/destinations");
+    return pathname.startsWith(href);
+  }
+
+  const base = "inline-flex min-h-11 items-center rounded px-3 text-sm font-medium sm:px-4";
+  const active = "bg-nile text-white";
+  const idle = "text-ink hover:bg-page";
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-line bg-white">
+      <nav
+        aria-label="التنقل الرئيسي"
+        className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2"
+      >
+        <Link href="/" className="font-display text-lg font-bold text-nile">
+          السياحة المجتمعية في السودان
+        </Link>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap rounded-md border border-line p-0.5">
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={isActive(l.href) ? "page" : undefined}
+                className={`${base} ${isActive(l.href) ? active : idle}`}
+              >
+                {l.label}
+              </Link>
+            ))}
+          </div>
+
+          {/* الدخول: لا نعرض شيئاً حتى يكتمل تحميل Clerk لتفادي الوميض */}
+          {isLoaded && !isSignedIn && (
+            <SignInButton mode="modal">
+              <button type="button" className={primaryBtn}>
+                تسجيل الدخول
+              </button>
+            </SignInButton>
+          )}
+          {isLoaded && isSignedIn && <UserButton />}
+        </div>
+      </nav>
+    </header>
+  );
+}
+</file>
+
+<file path="src/components/QueryState.tsx">
+"use client";
+import type { ReactNode } from "react";
+import { errorBox, secondaryBtn } from "@/lib/ui";
+
+// الشكل الذي نحتاجه من نتيجة useQuery فقط
+type QueryLike = {
+  isLoading: boolean;
+  isError: boolean;
+  error: Error | null;
+  refetch: () => unknown;
+};
+
+type Props = {
+  query: QueryLike;
+  errorTitle?: string;
+  loadingText?: string;
+  children?: ReactNode; // يُعرض عند نجاح التحميل إن وُجد
+};
+
+// يعرض حالة التحميل والخطأ مع إعادة المحاولة، ويعرض المحتوى عند النجاح
+export default function QueryState({
+  query,
+  errorTitle = "تعذّر تحميل البيانات.",
+  loadingText = "جاري التحميل...",
+  children,
+}: Props) {
+  if (query.isLoading) {
+    return <p className="text-muted">{loadingText}</p>;
+  }
+
+  if (query.isError) {
+    return (
+      <div role="alert" className={`${errorBox} flex flex-wrap items-center justify-between gap-3`}>
+        <p>
+          {errorTitle} {query.error?.message}
+        </p>
+        <button type="button" onClick={() => query.refetch()} className={secondaryBtn}>
+          إعادة المحاولة
+        </button>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+}
+</file>
+
+<file path="src/components/ReadinessCard.tsx">
+"use client";
+import { useRef } from "react";
+import { gsap, useGSAP, prefersReducedMotion } from "@/lib/animations/gsap";
+import StampBadge from "@/components/motion/StampBadge";
+import type { Destination } from "@/lib/types";
+import { roadStatusColor } from "@/lib/utils";
+
+// بطاقة جاهزية الزيارة: قسيمة سفر، حالة الطريق ختم، وخط تمزيق يُرسم عند الظهور
+export default function ReadinessCard({ destination }: { destination: Destination }) {
+  const mutedText = "text-[#9FC1BC]";
+  const tearRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      if (prefersReducedMotion() || !tearRef.current) return;
+      gsap.from(tearRef.current, {
+        scaleX: 0,
+        duration: 1,
+        ease: "power2.inOut",
+        transformOrigin: "right center",
+      });
+    },
+    { scope: tearRef }
+  );
+
+  return (
+    <section
+      aria-labelledby="readiness-title"
+      className="overflow-hidden rounded-2xl bg-nile text-[#EAF2F0]"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+        <div>
+          <h2 id="readiness-title" className="font-display text-xl font-bold text-white">
+            بطاقة جاهزية الزيارة
+          </h2>
+          <p className={`mt-1 text-sm ${mutedText}`}>{destination.name}</p>
+        </div>
+        <div>
+          <p className={`mb-2 text-xs ${mutedText}`}>حالة الطريق</p>
+          <StampBadge
+            text={destination.roadStatus}
+            className={roadStatusColor(destination.roadStatus)}
+          />
+        </div>
+      </div>
+
+      {/* خط التمزيق: خط متقطع مع نصف دائرتين عند الطرفين */}
+      <div className="relative h-6" aria-hidden="true">
+        <div
+          ref={tearRef}
+          className="absolute inset-x-6 top-1/2 border-t-2 border-dashed border-ochre/70"
+        />
+        <span className="absolute -right-3 top-0 h-6 w-6 rounded-full bg-page" />
+        <span className="absolute -left-3 top-0 h-6 w-6 rounded-full bg-page" />
+      </div>
+
+      <dl className="grid gap-5 p-5 sm:grid-cols-3 sm:p-6">
+        <div>
+          <dt className={`text-sm ${mutedText}`}>مواعيد العمل</dt>
+          <dd className="mt-1 font-medium text-white">{destination.openingHours}</dd>
+        </div>
+        <div>
+          <dt className={`text-sm ${mutedText}`}>رسوم الدخول</dt>
+          <dd className="mt-1 font-medium text-white">{destination.entryFee}</dd>
+        </div>
+        <div>
+          <dt className={`text-sm ${mutedText}`}>أقرب سكن ومطاعم وإسعاف</dt>
+          <dd className="mt-1 font-medium text-white">{destination.nearbyFacilities}</dd>
+        </div>
+      </dl>
+
+      <p className={`border-t border-[#25595C] px-5 py-3 text-sm sm:px-6 ${mutedText}`}>
+        تأكد من حالة الطريق قبل السفر.
+      </p>
+    </section>
+  );
+}
+</file>
+
+<file path="src/components/RequireRole.tsx">
+"use client";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { useRole } from "@/lib/useRole";
+import type { Role } from "@/lib/types";
+import { errorBox } from "@/lib/ui";
+
+type Props = {
+  roles: Role[];
+  children: ReactNode;
+};
+
+// حماية الواجهة للتجربة فقط. الحماية الحقيقية في الـ proxy وفي كل API handler
+// إن لم يكن للمستخدم دور مسموح، لا تُركَّب الصفحة الداخلية أصلاً، فلا تعمل استعلاماتها
+export default function RequireRole({ roles, children }: Props) {
+  const { isLoaded, role } = useRole();
+
+  if (!isLoaded) {
+    return <main className="mx-auto max-w-5xl px-4 py-8 text-muted">جاري التحميل...</main>;
+  }
+
+  if (!roles.includes(role)) {
+    return (
+      <main className="mx-auto max-w-5xl space-y-4 px-4 py-8">
+        <div role="alert" className={errorBox}>
+          غير مصرّح لك بدخول هذه الصفحة.
+        </div>
+        <Link href="/" className="inline-flex min-h-11 items-center text-sm font-medium text-action hover:underline">
+          العودة إلى الرئيسية
+        </Link>
+      </main>
+    );
+  }
+
+  return <>{children}</>;
+}
+</file>
+
+<file path="src/components/ServiceCard.tsx">
+"use client";
+
+import type { LocalService } from "@/lib/types";
+import { formatPrice, whatsappLink } from "@/lib/utils";
+import { primaryBtn, secondaryBtn } from "@/lib/ui";
+
+type Props = {
+  service: LocalService;
+  onBook: (service: LocalService) => void;
+};
+
+// صف خدمة من أحد أبناء المنطقة
+export default function ServiceCard({ service, onBook }: Props) {
+  const available = service.isAvailable;
+
+  return (
+    <div className="border-b border-line py-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <div>
+          <h3 className="text-lg font-semibold text-ink">{service.providerName}</h3>
+          <p className="text-sm text-muted">{service.serviceType}</p>
+        </div>
+        <p className="font-display text-lg font-bold text-nile">{formatPrice(service.price)}</p>
+      </div>
+
+      {/* شارة التوثيق (للموثّقين فقط) وشارة عدم التوفر */}
+      <div className="mt-2 flex flex-wrap gap-2">
+        {service.isVerified && (
+          <span className="rounded bg-[#F6E7BF] px-2 py-0.5 text-xs font-semibold text-[#5C4100]">
+            ابن المنطقة الموثّق ✓
+          </span>
+        )}
+        {!available && (
+          <span className="rounded bg-[#E6ECEA] px-2 py-0.5 text-xs font-semibold text-muted">
+            غير متاحة حالياً
+          </span>
+        )}
+      </div>
+
+      <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink">{service.description}</p>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={!available}
+          onClick={() => onBook(service)}
+          className={primaryBtn}
+        >
+          {available ? "احجز الخدمة" : "غير متاحة حالياً"}
+        </button>
+        <a
+          href={whatsappLink(
+            service.phone,
+            `مرحباً ${service.providerName}، أود الاستفسار عن خدمة (${service.serviceType}).`
+          )}
+          target="_blank"
+          rel="noreferrer"
+          className={secondaryBtn}
+        >
+          تواصل عبر واتساب
+        </a>
+      </div>
+    </div>
+  );
+}
+</file>
+
+<file path="src/features/bookings/hooks.ts">
+"use client";
+import { useQuery } from "@tanstack/react-query";
+import { getJSON } from "@/lib/api";
+import { qk } from "@/lib/queryKeys";
+import type { Booking } from "@/lib/types";
+
+export function useMyBookings(enabled = true) {
+  return useQuery({
+    queryKey: qk.bookings.mine,
+    queryFn: () => getJSON<Booking[]>("/api/bookings?scope=mine"),
+    enabled,
+  });
+}
+
+export function useIncomingBookings() {
+  return useQuery({
+    queryKey: qk.bookings.incoming,
+    queryFn: () => getJSON<Booking[]>("/api/bookings?scope=incoming"),
+  });
+}
+
+export function useAllBookings() {
+  return useQuery({
+    queryKey: qk.bookings.admin,
+    queryFn: () => getJSON<Booking[]>("/api/bookings?scope=all"),
+  });
+}
+</file>
+
+<file path="src/features/bookings/mutations.ts">
+"use client";
+// قبول/رفض الحجز: كان مكرراً في صفحتي المشرف والمزود، الآن في مكان واحد
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { sendJSON } from "@/lib/api";
+import { qk } from "@/lib/queryKeys";
+
+export function useUpdateBookingStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; status: "accepted" | "rejected" }) =>
+      sendJSON(`/api/bookings/${v.id}`, "PATCH", { status: v.status }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.bookings.all }),
+  });
+}
+</file>
+
+<file path="src/features/destinations/hooks.ts">
+"use client";
+// منطق جلب المناطق فقط، بلا أي JSX
+import { useQuery } from "@tanstack/react-query";
+import { getJSON } from "@/lib/api";
+import { qk } from "@/lib/queryKeys";
+import type { Destination } from "@/lib/types";
+
+export function useDestinations() {
+  return useQuery({
+    queryKey: qk.destinations,
+    queryFn: () => getJSON<Destination[]>("/api/destinations"),
+  });
+}
+
+export function useDestination(id: string) {
+  return useQuery({
+    queryKey: qk.destination(id),
+    queryFn: () => getJSON<Destination>(`/api/destinations/${id}`),
+    retry: false, // لا نعيد المحاولة حتى تظهر رسالة 404 بسرعة
+  });
+}
+</file>
+
+<file path="src/features/provider-requests/hooks.ts">
+"use client";
+import { useQuery } from "@tanstack/react-query";
+import { getJSON } from "@/lib/api";
+import { qk } from "@/lib/queryKeys";
+import type { ProviderRequest } from "@/lib/types";
+
+// طلبي أنا (null إن لم أقدّم طلباً)
+export function useMyProviderRequest(enabled = true) {
+  return useQuery({
+    queryKey: qk.providerRequest,
+    queryFn: () => getJSON<ProviderRequest | null>("/api/provider-requests?scope=mine"),
+    enabled,
+  });
+}
+
+// كل الطلبات (المشرف)
+export function useProviderRequests() {
+  return useQuery({
+    queryKey: qk.providerRequests,
+    queryFn: () => getJSON<ProviderRequest[]>("/api/provider-requests"),
+  });
+}
+</file>
+
+<file path="src/features/services/hooks.ts">
+"use client";
+import { useQuery } from "@tanstack/react-query";
+import { getJSON } from "@/lib/api";
+import { qk } from "@/lib/queryKeys";
+import type { LocalService } from "@/lib/types";
+
+// الخادم يفلتر حسب الدور (المزود يرى خدماته، والمشرف يرى الكل)
+export function useServices(enabled = true) {
+  return useQuery({
+    queryKey: qk.services,
+    queryFn: () => getJSON<LocalService[]>("/api/services"),
+    enabled,
+  });
+}
+</file>
+
+<file path="src/lib/animations/gsap.ts">
+"use client";
+// نقطة واحدة لكل إعدادات GSAP في المشروع
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { MotionPathPlugin } from "gsap/MotionPathPlugin";
+import { useGSAP } from "@gsap/react";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger, MotionPathPlugin);
+
+// هل يفضّل المستخدم تقليل الحركة؟ إن نعم نتخطى الأنميشن
+export function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+export { gsap, ScrollTrigger, MotionPathPlugin, useGSAP };
+</file>
+
+<file path="src/lib/api.ts">
+// دوال بسيطة للتواصل مع الـ API (تُستخدم مع TanStack Query)
+
+const NETWORK_ERROR = "تعذّر الاتصال بالخادم. تأكد من اتصالك بالإنترنت ثم أعد المحاولة.";
+
+// نقرأ رسالة الخطأ التي أرسلها الـ API ({ error: "..." }) وإلا نستعمل رسالة عامة
+async function readError(res: Response, fallback: string): Promise<string> {
+  try {
+    const body = await res.json();
+    if (body && typeof body.error === "string") return body.error;
+  } catch {
+    // الرد ليس JSON، نكمل بالرسالة العامة
+  }
+  return fallback;
+}
+
+export async function getJSON<T>(url: string): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url);
+  } catch {
+    throw new Error(NETWORK_ERROR);
+  }
+  if (!res.ok) {
+    throw new Error(await readError(res, "تعذّر تحميل البيانات. أعد المحاولة بعد قليل."));
+  }
+  return res.json();
+}
+
+export async function sendJSON<T>(
+  url: string,
+  method: "POST" | "PATCH",
+  body: unknown
+): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error(NETWORK_ERROR);
+  }
+  if (!res.ok) {
+    throw new Error(await readError(res, "لم تكتمل العملية. أعد المحاولة بعد قليل."));
+  }
+  return res.json();
+}
+</file>
+
+<file path="src/lib/auth.ts">
+// أدوات الصلاحيات للخادم فقط (تُستعمل داخل الـ API handlers)
+import { auth } from "@clerk/nextjs/server";
+
+export type Role = "tourist" | "provider" | "admin";
+
+// جلسة مستخدم مسجّل
+export type SignedInSession = { userId: string; role: Role };
+
+// نقرأ الدور من الـ session token، ومن لا يملك دوراً يُعامَل كسائح
+export async function getSession(): Promise<{ userId: string | null; role: Role }> {
+  const { userId, sessionClaims } = await auth();
+  const role: Role = sessionClaims?.metadata?.role ?? "tourist";
+  return { userId, role };
+}
+
+// أي مستخدم مسجّل: يرجع الجلسة أو Response جاهزاً (401)
+// الاستخدام:
+//   const session = await requireSignedIn();
+//   if (session instanceof Response) return session;
+export async function requireSignedIn(): Promise<SignedInSession | Response> {
+  const { userId, role } = await getSession();
+  if (!userId) {
+    return Response.json({ error: "سجّل الدخول أولاً" }, { status: 401 });
+  }
+  return { userId, role };
+}
+
+// مستخدم مسجّل بدور من الأدوار المسموحة: يرجع الجلسة أو Response (401 أو 403)
+//   const session = await requireRole("admin");
+//   if (session instanceof Response) return session;
+export async function requireRole(...allowed: Role[]): Promise<SignedInSession | Response> {
+  const session = await requireSignedIn();
+  if (session instanceof Response) return session;
+
+  if (!allowed.includes(session.role)) {
+    return Response.json({ error: "ليس لديك صلاحية لهذه العملية" }, { status: 403 });
+  }
+  return session;
+}
+</file>
+
+<file path="src/lib/nav.ts">
+import type { Role } from "@/lib/types";
+
+export type NavLink = { href: string; label: string };
+
+// مصدر واحد لروابط الشريط العلوي والفوتر، حسب الدور
+// الإخفاء هنا للتجربة فقط، والحماية الحقيقية في الـ proxy والـ API
+export function getNavLinks(isSignedIn: boolean, role: Role): NavLink[] {
+  const links: NavLink[] = [{ href: "/", label: "المناطق" }];
+  if (!isSignedIn) return links;
+
+  links.push({ href: "/my-bookings", label: "حجوزاتي" });
+  if (role === "tourist") links.push({ href: "/become-provider", label: "انضم كابن منطقة" });
+  if (role === "provider") links.push({ href: "/dashboard", label: "لوحتي" });
+  if (role === "admin") links.push({ href: "/admin", label: "الإدارة" });
+  return links;
+}
+</file>
+
+<file path="src/lib/prisma.ts">
+import { PrismaClient } from "@prisma/client";
+
+// نسخة واحدة فقط من الاتصال (تمنع تكرار الاتصالات أثناء التطوير)
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+
+export const prisma = globalForPrisma.prisma ?? new PrismaClient();
+
+if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+</file>
+
+<file path="src/lib/queryKeys.ts">
+// كل مفاتيح الـ cache في مكان واحد حتى لا تختلف الكتابة بين الملفات
+export const qk = {
+  destinations: ["destinations"] as const,
+  destinationAll: ["destination"] as const, // للإبطال الشامل لكل المناطق المفردة
+  destination: (id: string) => ["destination", id] as const,
+  services: ["services"] as const,
+  bookings: {
+    all: ["bookings"] as const, // للإبطال الشامل
+    mine: ["bookings", "mine"] as const,
+    incoming: ["bookings", "incoming"] as const,
+    admin: ["bookings", "all"] as const,
+  },
+  providerRequest: ["provider-request"] as const,
+  providerRequests: ["provider-requests"] as const,
+};
+</file>
+
+<file path="src/lib/types.ts">
+// أنواع TypeScript مشتركة للواجهة
+import type { SERVICE_TYPES, BOOKING_STATUSES } from "@/lib/validators";
+
+export type ServiceType = (typeof SERVICE_TYPES)[number];
+export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+
+// الأدوار الثلاثة (نفس النوع المستعمل في src/lib/auth.ts)
+export type Role = "tourist" | "provider" | "admin";
+
+export type ProviderRequestStatus = "pending" | "approved" | "rejected";
+
+export type LocalService = {
+  id: string;
+  destinationId: string;
+  providerName: string;
+  serviceType: ServiceType;
+  description: string;
+  price: number;
+  phone: string;
+  isVerified: boolean;
+  isAvailable: boolean;
+  // معرّف مستخدم Clerk صاحب الخدمة (null للبيانات التجريبية)
+  ownerId?: string | null;
+  // تأتي من GET /api/services فقط
+  destination?: { id: string; name: string };
+};
+
+export type Destination = {
+  id: string;
+  name: string;
+  state: string;
+  description: string;
+  imageUrl: string;
+  openingHours: string;
+  entryFee: string;
+  roadStatus: string;
+  nearbyFacilities: string;
+  // آخر مرة حدّث فيها الـ admin بطاقة الجاهزية
+  lastVerifiedAt?: string | null;
+  // تأتي من GET /api/destinations
+  availableServices?: number;
+  // تأتي من GET /api/destinations/[id]
+  services?: LocalService[];
+};
+
+export type Booking = {
+  id: string;
+  serviceId: string;
+  // معرّف مستخدم Clerk الذي أنشأ الحجز
+  userId?: string | null;
+  touristName: string;
+  touristPhone: string;
+  visitDate: string; // نص ISO
+  guestsCount: number;
+  notes: string | null;
+  status: BookingStatus;
+  createdAt: string; // نص ISO
+  // تأتي من GET /api/bookings
+  service?: {
+    id: string;
+    providerName: string;
+    serviceType: ServiceType;
+    // يرجع للسائح فقط بعد قبول الحجز (scope=mine)
+    phone?: string;
+    destination: { name: string };
+  };
+};
+
+// طلب الانضمام كابن منطقة
+export type ProviderRequest = {
+  id: string;
+  userId: string;
+  fullName: string;
+  phone: string;
+  destinationId: string;
+  serviceType: ServiceType;
+  note: string | null;
+  status: ProviderRequestStatus;
+  createdAt: string; // نص ISO
+  destination?: { name: string };
+};
+</file>
+
+<file path="src/lib/ui.ts">
+// أصناف Tailwind مشتركة حتى لا نكررها في كل ملف
+
+export const labelClass = "mb-1 block text-sm font-medium text-ink";
+
+export const fieldClass =
+  "block min-h-11 w-full rounded-md border border-line bg-white px-3 py-2 text-ink placeholder:text-muted";
+
+export const primaryBtn =
+  "inline-flex min-h-11 items-center justify-center rounded-md bg-action px-5 py-2 text-sm font-semibold text-white hover:bg-action-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-muted";
+
+export const secondaryBtn =
+  "inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-white px-4 py-2 text-sm font-medium text-ink hover:bg-page disabled:cursor-not-allowed disabled:text-muted";
+
+// صندوق رسالة الخطأ
+export const errorBox =
+  "rounded-md border border-[#E8B4AE] bg-[#FBEFED] px-4 py-3 text-sm text-[#8F1D1D]";
+</file>
+
+<file path="src/lib/useRole.ts">
+"use client";
+
+// قراءة الدور في الواجهة (للتجربة فقط: إخفاء الأزرار، والحماية الحقيقية في الـ API)
+import { useAuth } from "@clerk/nextjs";
+import type { Role } from "@/lib/auth"; // نوع فقط، لا يدخل كود الخادم في المتصفح
+
+export function useRole(): {
+  isLoaded: boolean;
+  isSignedIn: boolean;
+  userId: string | null;
+  role: Role;
+} {
+  const { isLoaded, isSignedIn, userId, sessionClaims } = useAuth();
+  const role: Role = sessionClaims?.metadata?.role ?? "tourist";
+  return { isLoaded, isSignedIn: !!isSignedIn, userId: userId ?? null, role };
+}
+</file>
+
+<file path="src/lib/utils.ts">
+// دوال صغيرة مشتركة
+
+// 15000 → "15,000 ج.س" (en-US لتفادي اختلاف الـ hydration)
+export function formatPrice(price: number): string {
+  return `${price.toLocaleString("en-US")} ج.س`;
+}
+
+// "2026-12-15T00:00:00.000Z" → "2026-12-15"
+export function formatDate(iso: string): string {
+  return iso.slice(0, 10);
+}
+
+// رابط واتساب: نحذف كل ما ليس رقماً، وإن بدأ بـ 0 نستبدله بـ 249 (كود السودان)
+export function whatsappLink(phone: string, message?: string): string {
+  let digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("0")) digits = "249" + digits.slice(1);
+  const text = message ? `?text=${encodeURIComponent(message)}` : "";
+  return `https://wa.me/${digits}${text}`;
+}
+
+// لون حالة الطريق: خلفية فاتحة + نص داكن (التباين أعلى من 4.5:1)
+// والنص نفسه يوضح الحالة فلا نعتمد على اللون وحده
+export function roadStatusColor(status: string): string {
+  if (status === "سالك") return "bg-[#DDEFE3] text-[#165A30]";
+  if (status === "وعر") return "bg-[#FAEBC8] text-[#7A4B00]";
+  if (status === "مغلق مؤقتاً") return "bg-[#F8DDDA] text-[#8F1D1D]";
+  return "bg-[#FBE3CE] text-[#8A410A]";
+}
+
+export const BOOKING_STATUS_LABEL: Record<string, string> = {
+  pending: "قيد الانتظار",
+  accepted: "مقبول",
+  rejected: "مرفوض",
+};
+
+// لون حالة الحجز
+export const BOOKING_STATUS_COLOR: Record<string, string> = {
+  pending: "bg-[#E6ECEA] text-ink",
+  accepted: "bg-[#DDEFE3] text-[#165A30]",
+  rejected: "bg-[#F8DDDA] text-[#8F1D1D]",
+};
+</file>
+
+<file path="src/lib/validators.ts">
+import { z } from "zod";
+
+export const SERVICE_TYPES = [
+  "مرشد محلي",
+  "ضيافة ريفية",
+  "أكل شعبي",
+  "مواصلات محلية",
+] as const;
+
+export const BOOKING_STATUSES = ["pending", "accepted", "rejected"] as const;
+
+// القيم المسموحة لحالة الطريق (يحدّدها الـ admin)
+export const ROAD_STATUSES = [
+  "سالك",
+  "وعر",
+  "مغلق مؤقتاً",
+  "يُنصح بالتأكد قبل السفر",
+] as const;
+
+// نموذج الحجز (السائح)
+export const bookingSchema = z.object({
+  serviceId: z.string().min(1, "الخدمة غير محددة"),
+  touristName: z.string().min(2, "الاسم مطلوب"),
+  touristPhone: z.string().min(8, "رقم الهاتف غير صحيح"),
+  visitDate: z.string().min(1, "اختر تاريخ الزيارة"),
+  guestsCount: z.coerce
+    .number({ error: "أدخل عدد الأفراد" })
+    .int("عدد الأفراد يجب أن يكون رقماً صحيحاً")
+    .min(1, "عدد الأفراد 1 على الأقل"),
+  notes: z.string().optional(),
+});
+
+// نموذج إضافة خدمة (ابن المنطقة)
+// لا يوجد providerName: الخادم يحدده من حساب المستخدم
+export const serviceSchema = z.object({
+  destinationId: z.string().min(1, "اختر المنطقة"),
+  serviceType: z.enum(SERVICE_TYPES, { error: "اختر نوع الخدمة" }),
+  description: z.string().min(5, "اكتب وصفاً أطول قليلاً"),
+  price: z.coerce
+    .number({ error: "أدخل السعر" })
+    .int("السعر يجب أن يكون رقماً صحيحاً")
+    .min(1, "أدخل سعراً صحيحاً"),
+  phone: z.string().min(8, "رقم الهاتف غير صحيح"),
+});
+
+// تعديل الخدمة: التوفر (provider أو admin) والتوثيق (admin فقط، يُفحص في الـ API)
+export const servicePatchSchema = z
+  .object({
+    isAvailable: z.boolean().optional(),
+    isVerified: z.boolean().optional(),
+  })
+  .refine((d) => d.isAvailable !== undefined || d.isVerified !== undefined, {
+    error: "لا توجد بيانات للتعديل",
+  });
+
+// تغيير حالة الحجز
+export const bookingStatusSchema = z.object({
+  status: z.enum(["accepted", "rejected"], { error: "حالة غير صحيحة" }),
+});
+
+// طلب الانضمام كابن منطقة (السائح)
+export const providerRequestSchema = z.object({
+  fullName: z.string().min(2, "الاسم الكامل مطلوب"),
+  phone: z.string().min(8, "رقم الهاتف غير صحيح"),
+  destinationId: z.string().min(1, "اختر المنطقة"),
+  serviceType: z.enum(SERVICE_TYPES, { error: "اختر نوع الخدمة" }),
+  note: z.string().optional(),
+});
+
+// قرار الـ admin على طلب الانضمام
+export const providerRequestStatusSchema = z.object({
+  status: z.enum(["approved", "rejected"], { error: "حالة غير صحيحة" }),
+});
+
+// تعديل بطاقة جاهزية الزيارة (admin)
+export const destinationPatchSchema = z
+  .object({
+    openingHours: z.string().min(1, "مواعيد العمل مطلوبة").optional(),
+    entryFee: z.string().min(1, "رسوم الدخول مطلوبة").optional(),
+    roadStatus: z.enum(ROAD_STATUSES, { error: "حالة الطريق غير صحيحة" }).optional(),
+    nearbyFacilities: z.string().min(1, "المرافق القريبة مطلوبة").optional(),
+  })
+  .refine(
+    (d) =>
+      d.openingHours !== undefined ||
+      d.entryFee !== undefined ||
+      d.roadStatus !== undefined ||
+      d.nearbyFacilities !== undefined,
+    { error: "لا توجد بيانات للتعديل" }
+  );
+</file>
+
+<file path="src/providers.tsx">
+"use client";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState } from "react";
+
+export default function Providers({ children }: { children: React.ReactNode }) {
+  const [client] = useState(() => new QueryClient());
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+</file>
+
+<file path="src/proxy.ts">
+// ملف الحماية في Next.js 16 (اسمه proxy.ts وليس middleware.ts)
+// ⚠️ هذا للتجربة فقط (إعادة توجيه الصفحات). الحماية الفعلية داخل كل API handler.
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
+
+const isAdminRoute = createRouteMatcher(["/admin(.*)"]);
+const isProviderRoute = createRouteMatcher(["/dashboard(.*)"]);
+const isSignedInRoute = createRouteMatcher(["/my-bookings(.*)", "/become-provider(.*)"]);
+
+export default clerkMiddleware(async (auth, req) => {
+  // الصفحات العامة تمر بدون فحص
+  if (!isAdminRoute(req) && !isProviderRoute(req) && !isSignedInRoute(req)) return;
+
+  const { userId, sessionClaims } = await auth();
+  const role = sessionClaims?.metadata?.role ?? "tourist";
+
+  let allowed = !!userId; // أي مستخدم مسجّل
+  if (isAdminRoute(req)) allowed = role === "admin";
+  else if (isProviderRoute(req)) allowed = role === "provider" || role === "admin";
+
+  // غير المسموح له يرجع للصفحة الرئيسية
+  if (!allowed) return NextResponse.redirect(new URL("/", req.url));
+});
+
+export const config = {
+  matcher: [
+    // نتخطى ملفات Next الداخلية والملفات الثابتة
+    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    // ونشمل مسارات الـ API دائماً
+    "/(api|trpc)(.*)",
+  ],
+};
+</file>
+
+<file path="tests/api-validation.test.ts">
+// اختبارات الـ API: نتأكد أن المدخلات الخاطئة ترجع 400 برسالة عربية
+// هذه الحالات تنتهي قبل أي استعلام، فلا نحتاج قاعدة بيانات حقيقية.
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
+
+// نحتاج قيمة DATABASE_URL فقط ليُنشأ PrismaClient عند الاستيراد (لن يتصل فعلياً)
+process.env.DATABASE_URL ??= "file:./dev.db";
+
+// طلب POST/PATCH وهمي
+function jsonRequest(method: "POST" | "PATCH", body: unknown) {
+  return new Request("http://localhost/api/test", {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+}
+
+// في Next.js 16 قيمة params هي Promise
+const ctx = { params: Promise.resolve({ id: "some-id" }) };
+
+// نتأكد أن الرد 400 وفيه رسالة نصية
+async function expectBadRequest(res: Response) {
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.equal(typeof body.error, "string");
+  assert.ok(body.error.length > 0);
+}
+
+describe("POST /api/bookings", () => {
+  test("جسم فارغ → 400", async () => {
+    const { POST } = await import("@/app/api/bookings/route");
+    await expectBadRequest(await POST(jsonRequest("POST", {})));
+  });
+
+  test("JSON غير صالح → 400 وليس 500", async () => {
+    const { POST } = await import("@/app/api/bookings/route");
+    await expectBadRequest(await POST(jsonRequest("POST", "this is not json")));
+  });
+});
+
+describe("POST /api/services", () => {
+  test("نوع خدمة غير صحيح → 400", async () => {
+    const { POST } = await import("@/app/api/services/route");
+    const res = await POST(
+      jsonRequest("POST", {
+        destinationId: "d1",
+        providerName: "عثمان إدريس",
+        serviceType: "طيران",
+        description: "وصف طويل بما يكفي",
+        price: 1000,
+        phone: "+249900000101",
+      })
+    );
+    await expectBadRequest(res);
+  });
+});
+
+describe("PATCH /api/services/[id]", () => {
+  test("isAvailable ليس boolean → 400", async () => {
+    const { PATCH } = await import("@/app/api/services/[id]/route");
+    await expectBadRequest(await PATCH(jsonRequest("PATCH", { isAvailable: "yes" }), ctx));
+  });
+});
+
+describe("PATCH /api/bookings/[id]", () => {
+  test("حالة pending غير مسموحة → 400", async () => {
+    const { PATCH } = await import("@/app/api/bookings/[id]/route");
+    await expectBadRequest(await PATCH(jsonRequest("PATCH", { status: "pending" }), ctx));
+  });
+});
+</file>
+
+<file path="tests/utils.test.ts">
+// اختبارات الدوال المساعدة (src/lib/utils.ts)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  BOOKING_STATUS_LABEL,
+  formatDate,
+  formatPrice,
+  roadStatusColor,
+  whatsappLink,
+} from "@/lib/utils";
+
+test("formatPrice: يضع فواصل الآلاف ويضيف ج.س", () => {
+  assert.equal(formatPrice(15000), "15,000 ج.س");
+  assert.equal(formatPrice(1234567), "1,234,567 ج.س");
+  assert.equal(formatPrice(0), "0 ج.س");
+});
+
+test("formatDate: يأخذ التاريخ فقط من نص ISO", () => {
+  assert.equal(formatDate("2026-12-15T00:00:00.000Z"), "2026-12-15");
+});
+
+test("whatsappLink: يحذف كل ما ليس رقماً", () => {
+  assert.equal(whatsappLink("+249 900-000-101"), "https://wa.me/249900000101");
+});
+
+test("whatsappLink: الرقم الذي يبدأ بصفر يتحول إلى كود السودان 249", () => {
+  assert.equal(whatsappLink("0912345678"), "https://wa.me/249912345678");
+});
+
+test("whatsappLink: الرسالة تُشفَّر داخل الرابط", () => {
+  const link = whatsappLink("+249900000101", "مرحباً بك");
+  assert.equal(link, `https://wa.me/249900000101?text=${encodeURIComponent("مرحباً بك")}`);
+});
+
+test("whatsappLink: بدون رسالة لا يوجد ?text", () => {
+  assert.ok(!whatsappLink("+249900000101").includes("?text"));
+});
+
+test("roadStatusColor: كل حالة لها لون مختلف", () => {
+  const colors = new Set([
+    roadStatusColor("سالك"),
+    roadStatusColor("وعر"),
+    roadStatusColor("مغلق مؤقتاً"),
+    roadStatusColor("يُنصح بالتأكد قبل السفر"),
+  ]);
+  assert.equal(colors.size, 4);
+});
+
+test("roadStatusColor: أي حالة غير معروفة تأخذ لون التحذير", () => {
+  assert.equal(roadStatusColor("شيء آخر"), roadStatusColor("يُنصح بالتأكد قبل السفر"));
+});
+
+test("BOOKING_STATUS_LABEL: أسماء الحالات بالعربية", () => {
+  assert.equal(BOOKING_STATUS_LABEL.pending, "قيد الانتظار");
+  assert.equal(BOOKING_STATUS_LABEL.accepted, "مقبول");
+  assert.equal(BOOKING_STATUS_LABEL.rejected, "مرفوض");
+});
+</file>
+
+<file path="tests/validators.test.ts">
+// اختبارات مخططات التحقق (Zod) في src/lib/validators.ts
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  bookingSchema,
+  bookingStatusSchema,
+  destinationPatchSchema,
+  providerRequestSchema,
+  providerRequestStatusSchema,
+  servicePatchSchema,
+  serviceSchema,
+} from "@/lib/validators";
+
+// حجز صحيح نستعمله كأساس ونغيّر منه حقلاً واحداً في كل اختبار
+const validBooking = {
+  serviceId: "svc_1",
+  touristName: "محمد الأمين",
+  touristPhone: "+249900000201",
+  visitDate: "2026-12-15",
+  guestsCount: 3,
+};
+
+// لا يوجد providerName: الخادم يحدده من حساب المستخدم
+const validService = {
+  destinationId: "dest_1",
+  serviceType: "مرشد محلي",
+  description: "جولة مع مرشد من أهل المنطقة",
+  price: 15000,
+  phone: "+249900000101",
+};
+
+// طلب انضمام صحيح كأساس
+const validProviderRequest = {
+  fullName: "عثمان إدريس",
+  phone: "+249900000101",
+  destinationId: "dest_1",
+  serviceType: "مرشد محلي",
+};
+
+// نرجع أول رسالة خطأ (نفس ما يعرضه الـ API للمستخدم)
+function firstError(result: { success: boolean; error?: { issues: { message: string }[] } }) {
+  return result.error?.issues[0].message;
+}
+
+describe("bookingSchema", () => {
+  test("حجز صحيح يمر", () => {
+    assert.equal(bookingSchema.safeParse(validBooking).success, true);
+  });
+
+  test("عدد الأفراد يأتي نصاً من الفورم ويتحول إلى رقم", () => {
+    const result = bookingSchema.safeParse({ ...validBooking, guestsCount: "4" });
+    assert.equal(result.success, true);
+    if (result.success) assert.equal(result.data.guestsCount, 4);
+  });
+
+  test("الاسم القصير مرفوض برسالة عربية", () => {
+    const result = bookingSchema.safeParse({ ...validBooking, touristName: "م" });
+    assert.equal(firstError(result), "الاسم مطلوب");
+  });
+
+  test("رقم الهاتف القصير مرفوض", () => {
+    const result = bookingSchema.safeParse({ ...validBooking, touristPhone: "123" });
+    assert.equal(firstError(result), "رقم الهاتف غير صحيح");
+  });
+
+  test("تاريخ الزيارة الفارغ مرفوض", () => {
+    const result = bookingSchema.safeParse({ ...validBooking, visitDate: "" });
+    assert.equal(firstError(result), "اختر تاريخ الزيارة");
+  });
+
+  test("عدد الأفراد صفر مرفوض", () => {
+    const result = bookingSchema.safeParse({ ...validBooking, guestsCount: 0 });
+    assert.equal(firstError(result), "عدد الأفراد 1 على الأقل");
+  });
+
+  test("عدد الأفراد الذي ليس رقماً مرفوض", () => {
+    assert.equal(bookingSchema.safeParse({ ...validBooking, guestsCount: "abc" }).success, false);
+  });
+
+  test("الملاحظات اختيارية", () => {
+    assert.equal(bookingSchema.safeParse({ ...validBooking, notes: "معنا طفلان" }).success, true);
+  });
+});
+
+describe("serviceSchema", () => {
+  test("خدمة صحيحة تمر، والسعر النصي يتحول إلى رقم", () => {
+    const result = serviceSchema.safeParse({ ...validService, price: "15000" });
+    assert.equal(result.success, true);
+    if (result.success) assert.equal(result.data.price, 15000);
+  });
+
+  test("الحقل providerName الزائد يُتجاهَل ولا يظهر في النتيجة", () => {
+    const result = serviceSchema.safeParse({ ...validService, providerName: "اسم مزوّر" });
+    assert.equal(result.success, true);
+    if (result.success) assert.equal("providerName" in result.data, false);
+  });
+
+  test("نوع خدمة غير موجود في القائمة مرفوض", () => {
+    assert.equal(serviceSchema.safeParse({ ...validService, serviceType: "طيران" }).success, false);
+  });
+
+  test("المنطقة الفارغة مرفوضة", () => {
+    const result = serviceSchema.safeParse({ ...validService, destinationId: "" });
+    assert.equal(firstError(result), "اختر المنطقة");
+  });
+
+  test("السعر صفر مرفوض", () => {
+    const result = serviceSchema.safeParse({ ...validService, price: 0 });
+    assert.equal(firstError(result), "أدخل سعراً صحيحاً");
+  });
+
+  test("الوصف القصير مرفوض", () => {
+    assert.equal(serviceSchema.safeParse({ ...validService, description: "قصير" }).success, false);
+  });
+});
+
+describe("servicePatchSchema", () => {
+  test("يقبل isAvailable وحده", () => {
+    assert.equal(servicePatchSchema.safeParse({ isAvailable: true }).success, true);
+    assert.equal(servicePatchSchema.safeParse({ isAvailable: false }).success, true);
+  });
+
+  test("يقبل isVerified وحده", () => {
+    assert.equal(servicePatchSchema.safeParse({ isVerified: false }).success, true);
+  });
+
+  test("يقبل الحقلين معاً", () => {
+    assert.equal(
+      servicePatchSchema.safeParse({ isAvailable: true, isVerified: true }).success,
+      true
+    );
+  });
+
+  test("يرفض الجسم الفارغ برسالة عربية", () => {
+    const result = servicePatchSchema.safeParse({});
+    assert.equal(result.success, false);
+    assert.equal(firstError(result), "لا توجد بيانات للتعديل");
+  });
+
+  test("يرفض النص بدل القيمة المنطقية", () => {
+    assert.equal(servicePatchSchema.safeParse({ isAvailable: "yes" }).success, false);
+  });
+});
+
+describe("bookingStatusSchema", () => {
+  test("يقبل accepted و rejected فقط", () => {
+    assert.equal(bookingStatusSchema.safeParse({ status: "accepted" }).success, true);
+    assert.equal(bookingStatusSchema.safeParse({ status: "rejected" }).success, true);
+  });
+
+  test("لا يمكن إرجاع الحجز إلى pending ولا كتابة حالة غريبة", () => {
+    assert.equal(bookingStatusSchema.safeParse({ status: "pending" }).success, false);
+    assert.equal(bookingStatusSchema.safeParse({ status: "done" }).success, false);
+  });
+});
+
+describe("providerRequestSchema", () => {
+  test("طلب صحيح يمر", () => {
+    assert.equal(providerRequestSchema.safeParse(validProviderRequest).success, true);
+  });
+
+  test("الاسم القصير مرفوض", () => {
+    const result = providerRequestSchema.safeParse({ ...validProviderRequest, fullName: "ع" });
+    assert.equal(firstError(result), "الاسم الكامل مطلوب");
+  });
+
+  test("الهاتف القصير مرفوض", () => {
+    const result = providerRequestSchema.safeParse({ ...validProviderRequest, phone: "123" });
+    assert.equal(firstError(result), "رقم الهاتف غير صحيح");
+  });
+
+  test("المنطقة الفارغة مرفوضة", () => {
+    const result = providerRequestSchema.safeParse({ ...validProviderRequest, destinationId: "" });
+    assert.equal(firstError(result), "اختر المنطقة");
+  });
+
+  test("نوع خدمة غير موجود مرفوض", () => {
+    const result = providerRequestSchema.safeParse({ ...validProviderRequest, serviceType: "طيران" });
+    assert.equal(result.success, false);
+  });
+
+  test("الملاحظة اختيارية", () => {
+    assert.equal(providerRequestSchema.safeParse(validProviderRequest).success, true);
+    assert.equal(
+      providerRequestSchema.safeParse({ ...validProviderRequest, note: "أعمل في المنطقة منذ سنوات" })
+        .success,
+      true
+    );
+  });
+});
+
+describe("providerRequestStatusSchema", () => {
+  test("يقبل approved و rejected فقط", () => {
+    assert.equal(providerRequestStatusSchema.safeParse({ status: "approved" }).success, true);
+    assert.equal(providerRequestStatusSchema.safeParse({ status: "rejected" }).success, true);
+  });
+
+  test("يرفض pending", () => {
+    assert.equal(providerRequestStatusSchema.safeParse({ status: "pending" }).success, false);
+  });
+});
+
+describe("destinationPatchSchema", () => {
+  test("يقبل حقلاً واحداً", () => {
+    assert.equal(destinationPatchSchema.safeParse({ roadStatus: "سالك" }).success, true);
+  });
+
+  test("يرفض الجسم الفارغ برسالة عربية", () => {
+    const result = destinationPatchSchema.safeParse({});
+    assert.equal(result.success, false);
+    assert.equal(firstError(result), "لا توجد بيانات للتعديل");
+  });
+
+  test("يرفض حالة طريق غير مسموحة", () => {
+    const result = destinationPatchSchema.safeParse({ roadStatus: "شيء آخر" });
+    assert.equal(firstError(result), "حالة الطريق غير صحيحة");
+  });
+
+  test("يرفض نصاً فارغاً في مواعيد العمل", () => {
+    const result = destinationPatchSchema.safeParse({ openingHours: "" });
+    assert.equal(firstError(result), "مواعيد العمل مطلوبة");
+  });
+});
+</file>
+
+<file path="globals.d.ts">
+export {};
+
+// نوع الأدوار المخزّنة في publicMetadata (من لا يملك role يُعامَل كسائح)
+declare global {
+  interface CustomJwtSessionClaims {
+    metadata: { role?: "provider" | "admin" };
+  }
+}
+</file>
+
+<file path="prisma.config.ts">
+// This file was generated by Prisma and assumes you have installed the following:
+// npm install --save-dev prisma dotenv
+import "dotenv/config";
+import { defineConfig, env } from "prisma/config";
+
+export default defineConfig({
+  schema: "prisma/schema.prisma",
+  migrations: {
+    path: "prisma/migrations",
+  },
+  engine: "classic",
+  datasource: {
+    url: env("DATABASE_URL"),
+  },
+});
+</file>
+
+<file path="public/file.svg">
+<svg fill="none" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M14.5 13.5V5.41a1 1 0 0 0-.3-.7L9.8.29A1 1 0 0 0 9.08 0H1.5v13.5A2.5 2.5 0 0 0 4 16h8a2.5 2.5 0 0 0 2.5-2.5m-1.5 0v-7H8v-5H3v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1M9.5 5V2.12L12.38 5zM5.13 5h-.62v1.25h2.12V5zm-.62 3h7.12v1.25H4.5zm.62 3h-.62v1.25h7.12V11z" clip-rule="evenodd" fill="#666" fill-rule="evenodd"/></svg>
+</file>
+
+<file path="public/globe.svg">
+<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><g clip-path="url(#a)"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.27 14.1a6.5 6.5 0 0 0 3.67-3.45q-1.24.21-2.7.34-.31 1.83-.97 3.1M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m.48-1.52a7 7 0 0 1-.96 0H7.5a4 4 0 0 1-.84-1.32q-.38-.89-.63-2.08a40 40 0 0 0 3.92 0q-.25 1.2-.63 2.08a4 4 0 0 1-.84 1.31zm2.94-4.76q1.66-.15 2.95-.43a7 7 0 0 0 0-2.58q-1.3-.27-2.95-.43a18 18 0 0 1 0 3.44m-1.27-3.54a17 17 0 0 1 0 3.64 39 39 0 0 1-4.3 0 17 17 0 0 1 0-3.64 39 39 0 0 1 4.3 0m1.1-1.17q1.45.13 2.69.34a6.5 6.5 0 0 0-3.67-3.44q.65 1.26.98 3.1M8.48 1.5l.01.02q.41.37.84 1.31.38.89.63 2.08a40 40 0 0 0-3.92 0q.25-1.2.63-2.08a4 4 0 0 1 .85-1.32 7 7 0 0 1 .96 0m-2.75.4a6.5 6.5 0 0 0-3.67 3.44 29 29 0 0 1 2.7-.34q.31-1.83.97-3.1M4.58 6.28q-1.66.16-2.95.43a7 7 0 0 0 0 2.58q1.3.27 2.95.43a18 18 0 0 1 0-3.44m.17 4.71q-1.45-.12-2.69-.34a6.5 6.5 0 0 0 3.67 3.44q-.65-1.27-.98-3.1" fill="#666"/></g><defs><clipPath id="a"><path fill="#fff" d="M0 0h16v16H0z"/></clipPath></defs></svg>
+</file>
+
+<file path="public/next.svg">
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 394 80"><path fill="#000" d="M262 0h68.5v12.7h-27.2v66.6h-13.6V12.7H262V0ZM149 0v12.7H94v20.4h44.3v12.6H94v21h55v12.6H80.5V0h68.7zm34.3 0h-17.8l63.8 79.4h17.9l-32-39.7 32-39.6h-17.9l-23 28.6-23-28.6zm18.3 56.7-9-11-27.1 33.7h17.8l18.3-22.7z"/><path fill="#000" d="M81 79.3 17 0H0v79.3h13.6V17l50.2 62.3H81Zm252.6-.4c-1 0-1.8-.4-2.5-1s-1.1-1.6-1.1-2.6.3-1.8 1-2.5 1.6-1 2.6-1 1.8.3 2.5 1a3.4 3.4 0 0 1 .6 4.3 3.7 3.7 0 0 1-3 1.8zm23.2-33.5h6v23.3c0 2.1-.4 4-1.3 5.5a9.1 9.1 0 0 1-3.8 3.5c-1.6.8-3.5 1.3-5.7 1.3-2 0-3.7-.4-5.3-1s-2.8-1.8-3.7-3.2c-.9-1.3-1.4-3-1.4-5h6c.1.8.3 1.6.7 2.2s1 1.2 1.6 1.5c.7.4 1.5.5 2.4.5 1 0 1.8-.2 2.4-.6a4 4 0 0 0 1.6-1.8c.3-.8.5-1.8.5-3V45.5zm30.9 9.1a4.4 4.4 0 0 0-2-3.3 7.5 7.5 0 0 0-4.3-1.1c-1.3 0-2.4.2-3.3.5-.9.4-1.6 1-2 1.6a3.5 3.5 0 0 0-.3 4c.3.5.7.9 1.3 1.2l1.8 1 2 .5 3.2.8c1.3.3 2.5.7 3.7 1.2a13 13 0 0 1 3.2 1.8 8.1 8.1 0 0 1 3 6.5c0 2-.5 3.7-1.5 5.1a10 10 0 0 1-4.4 3.5c-1.8.8-4.1 1.2-6.8 1.2-2.6 0-4.9-.4-6.8-1.2-2-.8-3.4-2-4.5-3.5a10 10 0 0 1-1.7-5.6h6a5 5 0 0 0 3.5 4.6c1 .4 2.2.6 3.4.6 1.3 0 2.5-.2 3.5-.6 1-.4 1.8-1 2.4-1.7a4 4 0 0 0 .8-2.4c0-.9-.2-1.6-.7-2.2a11 11 0 0 0-2.1-1.4l-3.2-1-3.8-1c-2.8-.7-5-1.7-6.6-3.2a7.2 7.2 0 0 1-2.4-5.7 8 8 0 0 1 1.7-5 10 10 0 0 1 4.3-3.5c2-.8 4-1.2 6.4-1.2 2.3 0 4.4.4 6.2 1.2 1.8.8 3.2 2 4.3 3.4 1 1.4 1.5 3 1.5 5h-5.8z"/></svg>
+</file>
+
+<file path="public/vercel.svg">
+<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1155 1000"><path d="m577.3 0 577.4 1000H0z" fill="#fff"/></svg>
+</file>
+
+<file path="public/window.svg">
+<svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill-rule="evenodd" clip-rule="evenodd" d="M1.5 2.5h13v10a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1zM0 1h16v11.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 0 12.5zm3.75 4.5a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5M7 4.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0m1.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5" fill="#666"/></svg>
+</file>
+
+<file path="src/app/globals.css">
+@import "tailwindcss";
+
+:root {
+  --background: #f3f6f4; /* جير: أبيض بارد مثل جدران البيوت النوبية */
+  --foreground: #17262a; /* حبر */
+}
+
+/* ألوان وخطوط الهوية (تُستعمل كأصناف Tailwind: bg-nile, text-muted ...) */
+@theme inline {
+  --color-page: #f3f6f4;
+  --color-ink: #17262a;
+  --color-nile: #0d3b3e;
+  --color-action: #0a7570;
+  --color-action-dark: #075c58;
+  --color-ochre: #e0a526;
+  --color-muted: #5b6b6e;
+  --color-line: #d5dcda;
+  --font-sans: var(--font-plex);
+  --font-display: var(--font-kufi);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* تركيز واضح للوحة المفاتيح على كل العناصر */
+:focus-visible {
+  outline: 3px solid #0a7570;
+  outline-offset: 2px;
+}
+
+/* احترام من يفضّل تقليل الحركة */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+</file>
+
+<file path="src/app/layout.tsx">
+import type { Metadata } from "next";
+import { IBM_Plex_Sans_Arabic, Reem_Kufi } from "next/font/google";
+import { ClerkProvider } from "@clerk/nextjs";
+import { arSA } from "@clerk/localizations";
+import "./globals.css";
+import Providers from "@/providers";
+import Navbar from "@/components/Navbar";
+import IntroSplash from "@/components/motion/IntroSplash";
+import Footer from "@/components/Footer";
+
+// خط النص: واضح ومريح للقراءة الطويلة
+const plex = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-plex",
+});
+
+// خط العناوين: كوفي هندسي قريب من الزخرفة النوبية
+const kufi = Reem_Kufi({
+  subsets: ["arabic", "latin"],
+  variable: "--font-kufi",
+});
+
+export const metadata: Metadata = {
+  title: "السياحة المجتمعية في السودان",
+  description: "اكتشف السودان مع أبناء المنطقة المعتمدين",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    // ClerkProvider يغلّف كل شيء (حول وسم html) وبواجهة عربية
+    <ClerkProvider localization={arSA}>
+      <html lang="ar" dir="rtl" suppressHydrationWarning>
+        <body
+          className={`${plex.variable} ${kufi.variable} bg-page font-sans text-ink antialiased`}
+          suppressHydrationWarning
+        >
+          <Providers>
+            <IntroSplash />
+            <Navbar />
+            {children}
+                        <Footer />
+
+          </Providers>
+        </body>
+      </html>
+    </ClerkProvider>
+  );
+}
+</file>
+
+<file path="src/app/page.tsx">
+"use client";
+
+import { useMemo, useState } from "react";
+import { useDestinations } from "@/features/destinations/hooks";
+import { errorBox, fieldClass, secondaryBtn } from "@/lib/ui";
+import DestinationCard from "@/components/DestinationCard";
+import RevealGroup from "@/components/motion/RevealGroup";
+import JourneyHero from "@/components/motion/JourneyHero";
+
+export default function Home() {
+  const { data, isLoading, isError, refetch } = useDestinations();
+
+  // حالة الفلترة (في المتصفح لأن عدد المناطق قليل)
+  const [search, setSearch] = useState("");
+  const [state, setState] = useState("");
+
+  // الولايات تُستخرج من البيانات نفسها
+  const states = useMemo(
+    () => Array.from(new Set((data ?? []).map((d) => d.state))),
+    [data]
+  );
+
+  // نطبق البحث بالاسم + الولاية
+  const filtered = useMemo(() => {
+    const q = search.trim();
+    return (data ?? []).filter(
+      (d) => (!q || d.name.includes(q)) && (!state || d.state === state)
+    );
+  }, [data, search, state]);
+
+  function resetFilters() {
+    setSearch("");
+    setState("");
+  }
+
+  const noData = !isLoading && !isError && (data ?? []).length === 0;
+  const noMatch = !isLoading && !isError && !noData && filtered.length === 0;
+
+  return (
+    <main className="mx-auto max-w-4xl px-4 py-8 sm:py-12">
+      {/* ترحيب: عنوان واحد وجملة توضح الفكرة */}
+<JourneyHero subtitle="لكل منطقة بطاقة جاهزية فيها حالة الطريق ومواعيد العمل والرسوم. وتحتها خدمات يقدمها أبناء المنطقة أنفسهم: إرشاد وضيافة وأكل شعبي ومواصلات." />
+
+      {/* البحث والفلترة */}
+      <section aria-label="البحث والفلترة" className="mb-2 flex flex-col gap-3 sm:flex-row">
+        <div className="sm:flex-1">
+          <label htmlFor="search" className="sr-only">
+            ابحث باسم المنطقة
+          </label>
+          <input
+            id="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="ابحث باسم المنطقة"
+            className={fieldClass}
+          />
+        </div>
+        <div>
+          <label htmlFor="state" className="sr-only">
+            الولاية
+          </label>
+          <select
+            id="state"
+            value={state}
+            onChange={(e) => setState(e.target.value)}
+            className={`${fieldClass} sm:w-48`}
+          >
+            <option value="">كل الولايات</option>
+            {states.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </div>
+      </section>
+
+      <p aria-live="polite" className="mb-4 text-sm text-muted">
+        {!isLoading && !isError ? `${filtered.length} من ${data?.length ?? 0} مناطق` : "\u00A0"}
+      </p>
+
+      {/* الحالات: تحميل / خطأ / لا بيانات / لا نتائج / القائمة */}
+      {isLoading && <p className="text-muted">جاري التحميل...</p>}
+
+      {isError && (
+        <div role="alert" className={`${errorBox} flex flex-wrap items-center justify-between gap-3`}>
+          <p>تعذّر تحميل المناطق. تأكد من اتصالك بالإنترنت ثم أعد المحاولة.</p>
+          <button type="button" onClick={() => refetch()} className={secondaryBtn}>
+            إعادة المحاولة
+          </button>
+        </div>
+      )}
+
+      {noData && <p className="text-ink">لم تُضف أي منطقة بعد.</p>}
+
+      {noMatch && (
+        <div className="space-y-3">
+          <p className="text-ink">لا توجد مناطق مطابقة. جرّب كلمة أقصر أو اختر «كل الولايات».</p>
+          <button type="button" onClick={resetFilters} className={secondaryBtn}>
+            مسح البحث
+          </button>
+        </div>
+      )}
+
+ <RevealGroup triggerKey={filtered.length}>
+        <ul className="border-t border-line">
+          {filtered.map((d) => (
+            <li key={d.id} data-reveal>
+              <DestinationCard destination={d} />
+            </li>
+          ))}
+        </ul>
+      </RevealGroup>
+    </main>
+  );
+}
+</file>
+
+<file path=".gitignore">
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+/src/generated/prisma
+
+# قاعدة البيانات المحلية
+prisma/dev.db*
+</file>
+
+<file path="AGENTS.md">
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+</file>
+
+<file path="eslint.config.mjs">
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  // Override default ignores of eslint-config-next.
+  globalIgnores([
+    // Default ignores of eslint-config-next:
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+  ]),
+]);
+
+export default eslintConfig;
+</file>
+
+<file path="next.config.ts">
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  // نُبقي إعداد Tailwind مع Turbopack فقط (حذفنا cacheComponents و partialPrefetching)
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+
+export default nextConfig;
+</file>
+
+<file path="package.json">
+{
+  "name": "acs_sudan",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "db:seed": "tsx prisma/seed.ts",
+    "test": "tsx --test tests/utils.test.ts tests/validators.test.ts tests/api-validation.test.ts"
+  },
+  "dependencies": {
+    "@clerk/localizations": "^4.27.0",
+    "@clerk/nextjs": "^7.10.9",
+    "@gsap/react": "^2.1.2",
+    "@prisma/client": "^6.19.3",
+    "@tanstack/react-query": "^5.108.4",
+    "dotenv": "^18.0.10",
+    "gsap": "^3.15.1",
+    "next": "16.4.6",
+    "prisma": "^6.19.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  },
+  "packageManager": "pnpm@11.21.0"
+}
+</file>
+
+<file path="pnpm-workspace.yaml">
+allowBuilds:
+  '@prisma/client': true
+  '@prisma/engines': true
+  esbuild: true
+  prisma: true
+  sharp: false
+  unrs-resolver: false
+</file>
+
+<file path="README.md">
+# السياحة المجتمعية في السودان
+
+## المشكلة والحل
+المعلومات الموثوقة عن المناطق السياحية في السودان (مواعيد العمل، رسوم الدخول، حالة الطريق) شبه غائبة،
+والسائح لا يعرف من يثق به محلياً. المنصة تجمع **بطاقة جاهزية الزيارة** لكل منطقة،
+وتوصل السائح مباشرة بـ **أبناء المنطقة المعتمدين**: مرشدون، ضيافة ريفية، أكل شعبي، ومواصلات.
+السائح يرسل طلب حجز، وصاحب الخدمة يقبله أو يرفضه من لوحة التحكم، فيذهب الدخل للمجتمع المحلي مباشرة.
+
+## طريقة التشغيل
+```bash
+pnpm install
+pnpm prisma migrate dev
+pnpm db:seed
+pnpm dev
+```
+ثم افتح http://localhost:3000 (تأكد من وجود `DATABASE_URL` في ملف `.env`).
+
+## الاختبارات
+```bash
+pnpm test
+```
+تعمل بمشغّل الاختبار المدمج في Node مع `tsx` (بدون أي مكتبة إضافية):
+- `tests/utils.test.ts` ← الدوال المساعدة (السعر، التاريخ، رابط واتساب، ألوان الحالات).
+- `tests/validators.test.ts` ← مخططات Zod (الحجز، الخدمة، تغيير الحالة).
+- `tests/api-validation.test.ts` ← الـ API يرجع 400 عند المدخلات الخاطئة.
+
+## هيكل المجلدات
+```
+prisma/            ← schema + migrations + seed (بيانات أولية)
+src/app/           ← الصفحات (الرئيسية، المنطقة، لوحة التحكم)
+src/app/api/       ← الـ API (destinations, services, bookings)
+src/components/    ← مكوّنات الواجهة (Navbar, بطاقات, نافذة الحجز, نموذج الإضافة)
+src/lib/           ← prisma, validators (Zod), api, types, utils
+src/providers.tsx  ← TanStack Query
+tests/             ← اختبارات الوحدة
+```
+
+## بيانات تجريبية
+- **حقيقي:** أسماء المناطق السياحية وولاياتها وأوصافها العامة.
+- **تجريبي:** كل مقدمي الخدمة وأسعارهم وأرقام هواتفهم والحجوزات.
+- **يحتاج مراجعة قبل الاعتماد:** مواعيد العمل، رسوم الدخول، حالة الطريق، والمرافق القريبة.
+  الوضع الأمني يتغير، ولا يجب اعتبار أي حالة طريق نهائية دون تحقق من مصدر موثوق.
+
+## الميزات المستقبلية
+- مصادقة حقيقية لأبناء المنطقة.
+- مراجعة التوثيق من إدارة المنصة.
+- دفع إلكتروني.
+- تقييمات الزوار.
+</file>
+
+<file path="tsconfig.json">
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    "**/*.mts"
+  ],
+  "exclude": ["node_modules"]
+}
+</file>
+
+</files>

@@ -1,69 +1,116 @@
-import Image from "next/image";
+"use client";
+
+import { useMemo, useState } from "react";
+import { useDestinations } from "@/features/destinations/hooks";
+import { errorBox, fieldClass, secondaryBtn } from "@/lib/ui";
+import DestinationCard from "@/components/DestinationCard";
+import RevealGroup from "@/components/motion/RevealGroup";
+import JourneyHero from "@/components/motion/JourneyHero";
 
 export default function Home() {
+  const { data, isLoading, isError, refetch } = useDestinations();
+
+  // حالة الفلترة (في المتصفح لأن عدد المناطق قليل)
+  const [search, setSearch] = useState("");
+  const [state, setState] = useState("");
+
+  // الولايات تُستخرج من البيانات نفسها
+  const states = useMemo(
+    () => Array.from(new Set((data ?? []).map((d) => d.state))),
+    [data]
+  );
+
+  // نطبق البحث بالاسم + الولاية
+  const filtered = useMemo(() => {
+    const q = search.trim();
+    return (data ?? []).filter(
+      (d) => (!q || d.name.includes(q)) && (!state || d.state === state)
+    );
+  }, [data, search, state]);
+
+  function resetFilters() {
+    setSearch("");
+    setState("");
+  }
+
+  const noData = !isLoading && !isError && (data ?? []).length === 0;
+  const noMatch = !isLoading && !isError && !noData && filtered.length === 0;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="mx-auto max-w-4xl px-4 py-8 sm:py-12">
+      {/* ترحيب: عنوان واحد وجملة توضح الفكرة */}
+<JourneyHero subtitle="لكل منطقة بطاقة جاهزية فيها حالة الطريق ومواعيد العمل والرسوم. وتحتها خدمات يقدمها أبناء المنطقة أنفسهم: إرشاد وضيافة وأكل شعبي ومواصلات." />
+
+      {/* البحث والفلترة */}
+      <section aria-label="البحث والفلترة" className="mb-2 flex flex-col gap-3 sm:flex-row">
+        <div className="sm:flex-1">
+          <label htmlFor="search" className="sr-only">
+            ابحث باسم المنطقة
+          </label>
+          <input
+            id="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="ابحث باسم المنطقة"
+            className={fieldClass}
+          />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        <div>
+          <label htmlFor="state" className="sr-only">
+            الولاية
+          </label>
+          <select
+            id="state"
+            value={state}
+            onChange={(e) => setState(e.target.value)}
+            className={`${fieldClass} sm:w-48`}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <option value="">كل الولايات</option>
+            {states.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
         </div>
-      </main>
-    </div>
+      </section>
+
+      <p aria-live="polite" className="mb-4 text-sm text-muted">
+        {!isLoading && !isError ? `${filtered.length} من ${data?.length ?? 0} مناطق` : "\u00A0"}
+      </p>
+
+      {/* الحالات: تحميل / خطأ / لا بيانات / لا نتائج / القائمة */}
+      {isLoading && <p className="text-muted">جاري التحميل...</p>}
+
+      {isError && (
+        <div role="alert" className={`${errorBox} flex flex-wrap items-center justify-between gap-3`}>
+          <p>تعذّر تحميل المناطق. تأكد من اتصالك بالإنترنت ثم أعد المحاولة.</p>
+          <button type="button" onClick={() => refetch()} className={secondaryBtn}>
+            إعادة المحاولة
+          </button>
+        </div>
+      )}
+
+      {noData && <p className="text-ink">لم تُضف أي منطقة بعد.</p>}
+
+      {noMatch && (
+        <div className="space-y-3">
+          <p className="text-ink">لا توجد مناطق مطابقة. جرّب كلمة أقصر أو اختر «كل الولايات».</p>
+          <button type="button" onClick={resetFilters} className={secondaryBtn}>
+            مسح البحث
+          </button>
+        </div>
+      )}
+
+ <RevealGroup triggerKey={filtered.length}>
+        <ul className="border-t border-line">
+          {filtered.map((d) => (
+            <li key={d.id} data-reveal>
+              <DestinationCard destination={d} />
+            </li>
+          ))}
+        </ul>
+      </RevealGroup>
+    </main>
   );
 }

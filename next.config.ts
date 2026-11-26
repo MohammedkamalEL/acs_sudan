@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // نُبقي إعداد Tailwind مع Turbopack فقط (حذفنا cacheComponents و partialPrefetching)
   turbopack: {
     rules: {
       "*.css": {
